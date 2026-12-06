@@ -37,7 +37,7 @@
         "@langchain/core": "^0.3.78",
         "@langchain/ollama": "^0.2.4",
         "@modelcontextprotocol/sdk": "^1.18.2",
-        "@monashautomation/ui": "github:monashautomation/ma-app-ui#2ad5fdc3303ff58a250b422e45de05761309899d",
+        "@monashautomation/ui": "github:monashautomation/ma-app-ui#794b89b085abfaca8d4e20bb448db29c450b963d",
         "@prisma/client": "^6.10.1",
         "@radix-ui/react-alert-dialog": "^1.1.14",
         "@radix-ui/react-checkbox": "^1.3.2",

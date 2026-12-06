@@ -1,4 +1,4 @@
-import { PRINTING_ROUTES, isPrintingPath } from "@/lib/printingRoutes";
+import { isPrintingPath } from "@/lib/printingRoutes";
 import { useWorkspaceBranding } from "@/hooks/use-workspace-branding";
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link, Outlet } from "react-router-dom";
@@ -10,9 +10,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@monashautomation/ui/breadcrumb";
+import { AppSidebarLayout } from "@monashautomation/ui/app-sidebar";
+import { AccountMenu } from "@/components/sidebar/account-menu";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { MobileTabBar } from "@/components/sidebar/mobile-tab-bar";
-import { SidebarProvider, SidebarTrigger } from "@monashautomation/ui/sidebar";
+import { useNav } from "@/components/sidebar/use-nav";
+import { WorkspaceSwitcher } from "@/components/sidebar/workspace-switcher";
+import { WORKSPACES } from "@/lib/workspaces";
 import { OutageBanner } from "@/components/OutageBanner";
 import { WhatsNewDialog } from "@/components/whats-new/WhatsNewDialog";
 
@@ -60,7 +64,7 @@ export default function Layout() {
   const { locationId } = useParams();
   const { pathname } = useLocation();
   useWorkspaceBranding(isPrintingPath(pathname) ? "printing" : "inventory");
-  const hideSidebarTrigger = pathname === PRINTING_ROUTES.cameras;
+  const nav = useNav();
   const [breadcrumbTrail, setBreadcrumbTrail] = useState<Location[] | null>(
     null,
   );
@@ -79,47 +83,50 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <WhatsNewDialog />
-      <SidebarProvider>
-        <AppSidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <OutageBanner />
-          <main className="m-4 min-w-0 pb-24 md:pb-0">
-            <div className="flex flex-row items-center gap-2">
-              {!hideSidebarTrigger && <SidebarTrigger />}
-              <Breadcrumb>
-                <BreadcrumbList>
-                  {breadcrumbTrail?.map((loc, idx) => (
-                    <div key={loc.id} className="flex items-center">
-                      <BreadcrumbSeparator />
-                      <BreadcrumbItem>
-                        {idx === breadcrumbTrail.length - 1 ? (
-                          <BreadcrumbPage>{loc.name}</BreadcrumbPage>
-                        ) : (
-                          <BreadcrumbLink asChild>
-                            <Link to={`/${loc.id}`}>{loc.name}</Link>
-                          </BreadcrumbLink>
-                        )}
-                      </BreadcrumbItem>
-                    </div>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-              {/* The dashboard's app switcher (script in index.html): an Apps menu of the
-                  person's own apps, or this All apps link if the dashboard doesn't answer. */}
-              <ma-app-switcher className="ml-auto text-sm">
-                <a
-                  href="https://dash.monashautomation.com/apps"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  All apps
-                </a>
-              </ma-app-switcher>
-            </div>
-            <Outlet />
-          </main>
-        </div>
-        <MobileTabBar />
-      </SidebarProvider>
+      <AppSidebarLayout
+        appName={WORKSPACES[nav.workspace].label}
+        appHref="/dashboard"
+        appMenu={<WorkspaceSwitcher current={nav.workspace} />}
+        helpHref="https://tickets.monashautomation.com"
+        user={<AccountMenu />}
+        sidebar={<AppSidebar nav={nav} />}
+        tabBar={<MobileTabBar nav={nav} />}
+        banner={<OutageBanner />}
+        crumbs={
+          <Breadcrumb>
+            <BreadcrumbList>
+              {breadcrumbTrail?.map((loc, idx) => (
+                <div key={loc.id} className="flex items-center">
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    {idx === breadcrumbTrail.length - 1 ? (
+                      <BreadcrumbPage>{loc.name}</BreadcrumbPage>
+                    ) : (
+                      <BreadcrumbLink asChild>
+                        <Link to={`/${loc.id}`}>{loc.name}</Link>
+                      </BreadcrumbLink>
+                    )}
+                  </BreadcrumbItem>
+                </div>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+        }
+        apps={
+          // The dashboard's app switcher (script in index.html): an Apps menu of the
+          // person's own apps, or this All apps link if the dashboard doesn't answer.
+          <ma-app-switcher className="text-sm">
+            <a
+              href="https://dash.monashautomation.com/apps"
+              className="text-sm text-muted-foreground hover:text-foreground"
+            >
+              All apps
+            </a>
+          </ma-app-switcher>
+        }
+      >
+        <Outlet />
+      </AppSidebarLayout>
     </div>
   );
 }
