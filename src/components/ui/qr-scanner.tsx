@@ -27,6 +27,9 @@ interface QRScannerProps {
   disabled?: boolean;
   /** Keep dialog open and camera running after each scan */
   multiScan?: boolean;
+  /** Open it from outside (a menu button) instead of through `trigger`. Pass `trigger={null}` then. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function QRScanner({
@@ -36,8 +39,11 @@ export function QRScanner({
   description = "Position the QR code within the camera view to scan",
   disabled = false,
   multiScan = false,
+  open,
+  onOpenChange,
 }: QRScannerProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [openState, setIsOpen] = useState(false);
+  const isOpen = open ?? openState;
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scanFeedback, setScanFeedback] = useState<ScanFeedback>(null);
@@ -122,16 +128,17 @@ export function QRScanner({
   }, []);
 
   const handleOpenChange = useCallback(
-    (open: boolean) => {
-      setIsOpen(open);
-      if (!open) {
+    (next: boolean) => {
+      setIsOpen(next);
+      onOpenChange?.(next);
+      if (!next) {
         stopCamera();
         setScanFeedback(null);
         setFlashType(null);
         if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
       }
     },
-    [stopCamera],
+    [stopCamera, onOpenChange],
   );
 
   useEffect(() => {
@@ -150,7 +157,9 @@ export function QRScanner({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
+      {trigger === null ? null : (
+        <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
