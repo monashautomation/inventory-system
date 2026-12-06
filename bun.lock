@@ -52,6 +52,7 @@
         "framer-motion": "^12.23.12",
         "hono": "^4.9.9",
         "husky": "^9.1.7",
+        "jose": "6.1.0",
         "jsdom": "^26.1.0",
         "json-schema-to-zod": "^2.6.1",
         "lucide-react": "^0.525.0",
