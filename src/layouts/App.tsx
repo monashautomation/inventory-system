@@ -104,6 +104,13 @@ export default function Layout() {
                   ))}
                 </BreadcrumbList>
               </Breadcrumb>
+              {/* The dashboard's app switcher (script in index.html): an Apps menu of the
+                  person's own apps, or this All apps link if the dashboard doesn't answer. */}
+              <ma-app-switcher className="ml-auto text-sm">
+                <a href="https://dash.monashautomation.com/apps" className="text-sm text-muted-foreground hover:text-foreground">
+                  All apps
+                </a>
+              </ma-app-switcher>
             </div>
             <Outlet />
           </main>

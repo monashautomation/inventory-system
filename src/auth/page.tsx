@@ -13,11 +13,13 @@ export default function AuthPage() {
   // Automation go straight through. See shouldAutoSignIn for when it doesn't (after signing
   // out, a failed sign-in, or a recent attempt).
   useEffect(() => {
-    if (pathname !== "sign-in" || !shouldAutoSignIn(window.location.search)) return;
+    if (pathname !== "sign-in" || !shouldAutoSignIn(window.location.search))
+      return;
     const back = new URLSearchParams(window.location.search).get("redirectTo");
     void authClient.signIn.oauth2({
       providerId: "authentik",
-      callbackURL: back?.startsWith("/") && !back.startsWith("//") ? back : "/dashboard",
+      callbackURL:
+        back?.startsWith("/") && !back.startsWith("//") ? back : "/dashboard",
       errorCallbackURL: "/auth/sign-in?error=signin",
     });
   }, [pathname]);

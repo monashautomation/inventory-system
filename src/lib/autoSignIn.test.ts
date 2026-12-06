@@ -3,7 +3,10 @@ import { shouldAutoSignIn } from "./autoSignIn";
 
 const store = () => {
   const m = new Map<string, string>();
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
 };
 
 describe("shouldAutoSignIn", () => {

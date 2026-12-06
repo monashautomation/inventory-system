@@ -6,7 +6,11 @@
 const KEY = "ma:auto-signin-at";
 const WINDOW_MS = 2 * 60 * 1000;
 
-export function shouldAutoSignIn(search: string, now = Date.now(), storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession()): boolean {
+export function shouldAutoSignIn(
+  search: string,
+  now = Date.now(),
+  storage: Pick<Storage, "getItem" | "setItem"> | null = safeSession(),
+): boolean {
   const params = new URLSearchParams(search);
   if (params.has("signedout") || params.has("error")) return false;
   try {
