@@ -25,15 +25,15 @@ import { PrintsByPrinterChart } from "@/components/print-stats/PrintsByPrinterCh
 import { SuccessRateChart } from "@/components/print-stats/SuccessRateChart";
 import { FilamentByProject } from "@/components/print-stats/FilamentByProject";
 import { FilamentByPerson } from "@/components/print-stats/FilamentByPerson";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+} from "@monashautomation/ui/select";
+import { Badge } from "@monashautomation/ui/badge";
 import { cn } from "@/lib/utils";
 
 type DatePreset = "7d" | "30d" | "90d" | "365d" | "all";

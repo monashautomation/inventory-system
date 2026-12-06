@@ -6,9 +6,9 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "../ui/form";
-import { Input } from "../ui/input";
-import { Button } from "@/components/ui/button";
+} from "@monashautomation/ui/form";
+import { Input } from "@monashautomation/ui/input";
+import { Button } from "@monashautomation/ui/button";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { NumberInput } from "../inputs/numeric-input";

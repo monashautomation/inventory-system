@@ -1,7 +1,7 @@
 import { trpc } from "@/client/trpc";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@monashautomation/ui/badge";
+import { Button } from "@monashautomation/ui/button";
+import { Skeleton } from "@monashautomation/ui/skeleton";
 import { toast } from "sonner";
 import {
   Trash2,

@@ -1,5 +1,5 @@
 import { Plus, X, Loader2, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -7,11 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+} from "@monashautomation/ui/dialog";
+import { Switch } from "@monashautomation/ui/switch";
+import { Label } from "@monashautomation/ui/label";
+import { Input } from "@monashautomation/ui/input";
+import { Badge } from "@monashautomation/ui/badge";
 import { useState } from "react";
 import { AddAssetForm } from "@/components/item-crud/AddAssetForm";
 import { AddConsumableForm } from "@/components/item-crud/AddConsumableForm";

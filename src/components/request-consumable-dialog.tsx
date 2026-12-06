@@ -7,11 +7,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "@monashautomation/ui/dialog";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
+import { Label } from "@monashautomation/ui/label";
+import { Textarea } from "@monashautomation/ui/textarea";
 import { useMemo, useState } from "react";
 import { NumberInput } from "./inputs/numeric-input";
 import { trpc } from "@/client/trpc";

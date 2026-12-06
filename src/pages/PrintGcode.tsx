@@ -10,17 +10,17 @@ import {
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/client/trpc";
 import { parse3mf, type ThreeMfFilamentInfo } from "@/lib/parse-3mf";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
 
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@monashautomation/ui/button";
+import { Label } from "@monashautomation/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import { toast } from "sonner";
 import { Upload, X, File as FileIcon, Loader2 } from "lucide-react";
 

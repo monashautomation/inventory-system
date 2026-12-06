@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { NumberInput } from "./inputs/numeric-input";
 import { Printer } from "lucide-react";
 import { trpc } from "@/client/trpc";
@@ -10,7 +10,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 
 interface PrintButtonProps {
   itemId: string;

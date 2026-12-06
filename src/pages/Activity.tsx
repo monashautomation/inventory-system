@@ -14,17 +14,17 @@ import TransactionDetailsSheet from "@/components/transaction/sheet";
 import ErrorPage from "./Error";
 import { keepPreviousData } from "@tanstack/react-query";
 import { authClient } from "@/auth/client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
+import { Badge } from "@monashautomation/ui/badge";
+import { Button } from "@monashautomation/ui/button";
+import { Label } from "@monashautomation/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import {
   Table,
   TableBody,
@@ -32,7 +32,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@monashautomation/ui/table";
 import { cn } from "@/lib/utils";
 import type { AuditActionType } from "@/server/schema/auditLog.schema";
 

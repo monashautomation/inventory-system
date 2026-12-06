@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
+import { Label } from "@monashautomation/ui/label";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +17,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import {
   Table,
   TableBody,
@@ -25,8 +25,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+} from "@monashautomation/ui/table";
+import { Badge } from "@monashautomation/ui/badge";
 import { toast } from "sonner";
 import { KeyRound, Copy, Trash2, ShieldCheck } from "lucide-react";
 

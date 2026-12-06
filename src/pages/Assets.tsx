@@ -18,7 +18,7 @@ import ModifyItemSheet from "@/components/item-crud/ModifyItemSheet";
 import { keepPreviousData } from "@tanstack/react-query";
 import type { SortingState } from "@tanstack/react-table";
 import { authClient } from "@/auth/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +28,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 import { MapPin } from "lucide-react";
 
 type GetItemsOutput = inferProcedureOutput<

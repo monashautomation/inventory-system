@@ -13,10 +13,10 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
+import { Input } from "@monashautomation/ui/input";
+import { Label } from "@monashautomation/ui/label";
 import {
   Table,
   TableBody,
@@ -24,7 +24,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@monashautomation/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -32,14 +32,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@monashautomation/ui/dropdown-menu";
 import { MoreHorizontal } from "lucide-react";
 import Loading from "@/components/misc/loading";
 import ErrorPage from "@/pages/Error";

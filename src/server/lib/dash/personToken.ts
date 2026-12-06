@@ -13,10 +13,19 @@ import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
  *   PERSON_TOKEN_AUDIENCES  the client ids of those providers
  */
 
-export interface PersonTokenConfig { issuers: string[]; audiences: string[] }
+export interface PersonTokenConfig {
+  issuers: string[];
+  audiences: string[];
+}
 
-export function personTokenConfig(env: NodeJS.ProcessEnv = process.env): PersonTokenConfig | null {
-  const list = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+export function personTokenConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): PersonTokenConfig | null {
+  const list = (v: string | undefined) =>
+    (v ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
   const issuers = list(env.PERSON_TOKEN_ISSUERS);
   const audiences = list(env.PERSON_TOKEN_AUDIENCES);
   return issuers.length && audiences.length ? { issuers, audiences } : null;
@@ -28,10 +37,13 @@ const keySets = new Map<string, JWTVerifyGetKey>();
 function remoteKeys(issuer: string): JWTVerifyGetKey {
   let keys = keySets.get(issuer);
   if (!keys) {
-    keys = createRemoteJWKSet(new URL("jwks/", issuer.endsWith("/") ? issuer : `${issuer}/`), {
-      timeoutDuration: 3000,
-      cooldownDuration: 30_000,
-    });
+    keys = createRemoteJWKSet(
+      new URL("jwks/", issuer.endsWith("/") ? issuer : `${issuer}/`),
+      {
+        timeoutDuration: 3000,
+        cooldownDuration: 30_000,
+      },
+    );
     keySets.set(issuer, keys);
   }
   return keys;
@@ -60,7 +72,9 @@ export async function verifyPersonToken(
         algorithms: ["RS256", "ES256", "ES384", "RS384", "RS512", "ES512"],
         clockTolerance: 30,
       });
-      return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+      return typeof payload.sub === "string" && payload.sub
+        ? payload.sub
+        : null;
     } catch {
       // Wrong issuer for this token, or invalid: try the next issuer, else reject.
     }

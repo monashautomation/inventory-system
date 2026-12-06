@@ -16,8 +16,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
+} from "@monashautomation/ui/card";
+import { type ChartConfig, ChartContainer } from "@monashautomation/ui/chart";
 
 export const description = "A radial chart with a custom shape";
 

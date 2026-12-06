@@ -2,16 +2,16 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useKiosk } from "@/contexts/kiosk-context";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
+import { Label } from "@monashautomation/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2, Clock } from "lucide-react";
 import logoTextDark from "@/assets/Horizontal White & Blue.svg";

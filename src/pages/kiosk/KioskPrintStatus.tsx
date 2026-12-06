@@ -3,10 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { trpc } from "@/client/trpc";
 import { PrintRatingDialog } from "@/components/print/PrintRatingDialog";
 import { useKiosk } from "@/contexts/kiosk-context";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@monashautomation/ui/badge";
+import { Button } from "@monashautomation/ui/button";
+import { Card, CardContent } from "@monashautomation/ui/card";
+import { Skeleton } from "@monashautomation/ui/skeleton";
 import {
   ArrowLeft,
   Printer,

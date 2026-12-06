@@ -10,9 +10,9 @@ import {
   FormField,
   FormItem,
   FormLabel,
-} from "../ui/form";
+} from "@monashautomation/ui/form";
 import { NumberInput } from "../inputs/numeric-input";
-import { Button } from "../ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { Plus } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";

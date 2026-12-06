@@ -9,16 +9,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 import { useCart } from "@/contexts/cart-context";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@monashautomation/ui/button";
+import { Separator } from "@monashautomation/ui/separator";
 import { QRScanner } from "@/components/ui/qr-scanner";
 import { ShoppingCart, Trash2, PackageOpen } from "lucide-react";
 import { formSchema, type CartForm } from "@/components/cart/cart-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form } from "@/components/ui/form";
+import { Form } from "@monashautomation/ui/form";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/client/trpc";

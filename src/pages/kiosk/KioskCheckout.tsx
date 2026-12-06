@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useKiosk } from "@/contexts/kiosk-context";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
 import { toast } from "sonner";
 import {
   AlertCircle,

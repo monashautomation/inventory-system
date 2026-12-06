@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { trpc } from "@/client/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@monashautomation/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -20,8 +20,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+} from "@monashautomation/ui/dialog";
+import { Textarea } from "@monashautomation/ui/textarea";
 import { ExternalLink, PackageOpen, XCircle } from "lucide-react";
 import Loading from "@/components/misc/loading";
 import { toast } from "sonner";

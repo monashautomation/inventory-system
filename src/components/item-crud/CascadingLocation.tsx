@@ -7,8 +7,8 @@ import {
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbSeparator,
-} from "../ui/breadcrumb";
-import { FormLabel } from "../ui/form";
+} from "@monashautomation/ui/breadcrumb";
+import { FormLabel } from "@monashautomation/ui/form";
 
 type GetSingleLocationOutput = inferProcedureOutput<
   AppRouter["location"]["get"]

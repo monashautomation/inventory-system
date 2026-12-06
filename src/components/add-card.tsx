@@ -6,7 +6,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 
 interface AddCardProps {
   visible: boolean;

@@ -4,21 +4,21 @@ import type { Area } from "react-easy-crop";
 import { authClient } from "@/auth/client";
 import { UserAvatar, getInitials } from "@/components/user/UserAvatar";
 import { getCroppedImg } from "@/utils/cropImage";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 import { toast } from "sonner";
 import { Camera, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { getBaseUrl } from "@/lib/utils";

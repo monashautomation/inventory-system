@@ -1,13 +1,20 @@
 // @vitest-environment node
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { bearerToken, personTokenConfig, verifyPersonToken } from "../personToken";
+import {
+  bearerToken,
+  personTokenConfig,
+  verifyPersonToken,
+} from "../personToken";
 import { printState } from "../summary";
 
 const ISSUER = "https://auth.example.test/application/o/dash/";
 const config = { issuers: [ISSUER], audiences: ["dash-client"] };
 
-let sign: (claims: Record<string, unknown>, opts?: { iss?: string; aud?: string; exp?: string }) => Promise<string>;
+let sign: (
+  claims: Record<string, unknown>,
+  opts?: { iss?: string; aud?: string; exp?: string },
+) => Promise<string>;
 let keysFor: () => ReturnType<typeof createLocalJWKSet>;
 
 beforeAll(async () => {
@@ -27,15 +34,33 @@ beforeAll(async () => {
 
 describe("person token", () => {
   it("accepts a token from a configured issuer and audience and returns the sub", async () => {
-    expect(await verifyPersonToken(await sign({ sub: "abc" }), config, keysFor)).toBe("abc");
+    expect(
+      await verifyPersonToken(await sign({ sub: "abc" }), config, keysFor),
+    ).toBe("abc");
   });
 
   it("rejects another audience, another issuer, an expired token and a missing sub", async () => {
-    expect(await verifyPersonToken(await sign({ sub: "abc" }, { aud: "other" }), config, keysFor)).toBeNull();
     expect(
-      await verifyPersonToken(await sign({ sub: "abc" }, { iss: "https://evil.test/" }), config, keysFor),
+      await verifyPersonToken(
+        await sign({ sub: "abc" }, { aud: "other" }),
+        config,
+        keysFor,
+      ),
     ).toBeNull();
-    expect(await verifyPersonToken(await sign({ sub: "abc" }, { exp: "-5m" }), config, keysFor)).toBeNull();
+    expect(
+      await verifyPersonToken(
+        await sign({ sub: "abc" }, { iss: "https://evil.test/" }),
+        config,
+        keysFor,
+      ),
+    ).toBeNull();
+    expect(
+      await verifyPersonToken(
+        await sign({ sub: "abc" }, { exp: "-5m" }),
+        config,
+        keysFor,
+      ),
+    ).toBeNull();
     expect(await verifyPersonToken(await sign({}), config, keysFor)).toBeNull();
   });
 
@@ -52,7 +77,12 @@ describe("person token", () => {
   it("is off unless both issuers and audiences are set", () => {
     expect(personTokenConfig({})).toBeNull();
     expect(personTokenConfig({ PERSON_TOKEN_ISSUERS: ISSUER })).toBeNull();
-    expect(personTokenConfig({ PERSON_TOKEN_ISSUERS: `${ISSUER}, `, PERSON_TOKEN_AUDIENCES: "a,b" })).toEqual({
+    expect(
+      personTokenConfig({
+        PERSON_TOKEN_ISSUERS: `${ISSUER}, `,
+        PERSON_TOKEN_AUDIENCES: "a,b",
+      }),
+    ).toEqual({
       issuers: [ISSUER],
       audiences: ["a", "b"],
     });

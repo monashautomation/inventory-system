@@ -7,7 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 
 interface SuccessRateChartProps {
   successful: number;
@@ -86,7 +86,7 @@ export function SuccessRateChart({
                   color: "var(--popover-foreground)",
                   fontSize: 12,
                 }}
-                formatter={(v: number) => [v, ""]}
+                formatter={(v) => [v, ""]}
               />
             </PieChart>
           </ResponsiveContainer>

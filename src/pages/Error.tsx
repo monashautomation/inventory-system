@@ -1,10 +1,10 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Card,
   CardContent,
   CardFooter,
   CardHeader,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 import { AlertTriangle } from "lucide-react";
 import { Link } from "react-router-dom";
 

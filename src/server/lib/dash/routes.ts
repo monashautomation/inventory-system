@@ -1,7 +1,11 @@
 import type { Hono } from "hono";
 import { prisma } from "@/server/lib/prisma";
 import { logger as rootLogger } from "@/server/lib/logger";
-import { bearerToken, personTokenConfig, verifyPersonToken } from "./personToken";
+import {
+  bearerToken,
+  personTokenConfig,
+  verifyPersonToken,
+} from "./personToken";
 import { dashSummary } from "./summary";
 
 const logger = rootLogger.child({ module: "dash-api" });

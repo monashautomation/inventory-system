@@ -1,14 +1,14 @@
 import { useCart, type CartItem } from "@/contexts/cart-context";
 import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { NumberInput } from "@/components/inputs/numeric-input";
-import { FormControl, FormField, FormItem } from "@/components/ui/form";
+import { FormControl, FormField, FormItem } from "@monashautomation/ui/form";
 import type { ControllerRenderProps, UseFormReturn } from "react-hook-form";
 import type { CartForm } from "@/components/cart/cart-dialog";
 import { ImageZoom } from "../ui/image-zoom";
 import React, { useCallback, useState } from "react";
-import { Skeleton } from "../ui/skeleton";
-import { Badge } from "../ui/badge";
+import { Skeleton } from "@monashautomation/ui/skeleton";
+import { Badge } from "@monashautomation/ui/badge";
 
 interface CartDialogItemProps {
   item: CartItem;

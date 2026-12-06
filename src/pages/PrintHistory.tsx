@@ -9,15 +9,15 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import Loading from "@/components/misc/loading";
 import { UserAvatar } from "@/components/user/UserAvatar";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@monashautomation/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+} from "@monashautomation/ui/select";
+import { Input } from "@monashautomation/ui/input";
 import { cn } from "@/lib/utils";
 import {
   CheckCircle2,

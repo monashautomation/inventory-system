@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import { Button } from "@monashautomation/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import { UserCheck } from "lucide-react";
 
 interface AdminAssignCardProps {

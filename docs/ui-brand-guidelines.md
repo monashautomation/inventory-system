@@ -46,7 +46,7 @@ Being on loan is normal, so it is **blue, not red**. Do not use red for anything
 
 ## Typography
 
-- **Blinker** (400, 600, 700) is the interface font. Files are in `src/assets/fonts/blinker/` (SIL Open Font License, included).
+- **Blinker** (400, 600, 700) is the interface font. It comes with the shared theme (`@monashautomation/ui/theme.css`, via `@fontsource/blinker`, SIL Open Font License).
 - **Source Sans Pro** is the fallback when Blinker is unavailable, as the guidebook specifies. Both are set in `--font-sans`.
 - **Excon** is for the stacked logo only. It is not used in the interface.
 - **Glacial Indifference** (short highlighted lines and captions only, never paragraphs or titles) is in the guidebook but we have no font files for it, so it is not used. If it is added later, keep it to that role.

@@ -1,5 +1,5 @@
 import type { Table } from "@tanstack/react-table";
-import { Button } from "../ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { ChevronDown } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";

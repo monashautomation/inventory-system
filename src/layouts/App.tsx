@@ -9,10 +9,10 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+} from "@monashautomation/ui/breadcrumb";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { MobileTabBar } from "@/components/sidebar/mobile-tab-bar";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger } from "@monashautomation/ui/sidebar";
 import { OutageBanner } from "@/components/OutageBanner";
 import { WhatsNewDialog } from "@/components/whats-new/WhatsNewDialog";
 
@@ -107,7 +107,10 @@ export default function Layout() {
               {/* The dashboard's app switcher (script in index.html): an Apps menu of the
                   person's own apps, or this All apps link if the dashboard doesn't answer. */}
               <ma-app-switcher className="ml-auto text-sm">
-                <a href="https://dash.monashautomation.com/apps" className="text-sm text-muted-foreground hover:text-foreground">
+                <a
+                  href="https://dash.monashautomation.com/apps"
+                  className="text-sm text-muted-foreground hover:text-foreground"
+                >
                   All apps
                 </a>
               </ma-app-switcher>

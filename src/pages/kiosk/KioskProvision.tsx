@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { authClient } from "@/auth/client";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { CheckCircle2, Loader2, Monitor, XCircle } from "lucide-react";
 import {
   clearToken,

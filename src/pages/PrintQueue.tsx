@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { Plus, Info } from "lucide-react";
 import { PrintQueuePanel } from "@/components/print-queue/PrintQueuePanel";
 import { PrintJobModal } from "@/components/print-queue/PrintJobModal";

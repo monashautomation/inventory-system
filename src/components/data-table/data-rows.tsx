@@ -1,5 +1,5 @@
 import { type Table, flexRender } from "@tanstack/react-table";
-import { TableCell, TableRow } from "@/components/ui/table";
+import { TableCell, TableRow } from "@monashautomation/ui/table";
 
 interface DataRowsProps<TData> {
   table: Table<TData>;

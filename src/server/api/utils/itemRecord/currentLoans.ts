@@ -10,7 +10,11 @@ type Db = typeof appPrisma;
  */
 export async function currentLoans(prisma: Db, userId: string) {
   const itemIds = await prisma.itemRecord.findMany({
-    where: { actionByUserId: userId, loaned: true, item: { consumable: { is: null } } },
+    where: {
+      actionByUserId: userId,
+      loaned: true,
+      item: { consumable: { is: null } },
+    },
     select: { itemId: true },
     distinct: ["itemId"],
   });
@@ -29,9 +33,14 @@ export async function currentLoans(prisma: Db, userId: string) {
       const latest = records[0];
       if (!latest) return undefined;
       if (!latest.item.consumable) {
-        return latest.loaned ? { ...latest, loanedQty: latest.quantity } : undefined;
+        return latest.loaned
+          ? { ...latest, loanedQty: latest.quantity }
+          : undefined;
       }
-      const loanedQty = records.reduce((n, r) => n + (r.loaned ? r.quantity : -r.quantity), 0);
+      const loanedQty = records.reduce(
+        (n, r) => n + (r.loaned ? r.quantity : -r.quantity),
+        0,
+      );
       return loanedQty === 0 ? undefined : { ...latest, loanedQty };
     }),
   );

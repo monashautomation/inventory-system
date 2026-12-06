@@ -16,7 +16,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 import { CHART_PALETTE } from "./chartColors";
 
 interface PrintsByPrinterChartProps {
@@ -109,7 +109,7 @@ export function PrintsByPrinterChart({
                 color: "var(--popover-foreground)",
                 fontSize: 12,
               }}
-              formatter={(value: number, name: string) => [
+              formatter={(value, name) => [
                 value,
                 name === "count" ? "Prints" : "Grams",
               ]}

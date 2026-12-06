@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
+import { Label } from "@monashautomation/ui/label";
+import { Separator } from "@monashautomation/ui/separator";
 import { ExternalLink, Star, StarOff, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";

@@ -6,7 +6,7 @@ import {
   isNavActive,
   type NavItem,
 } from "@/components/sidebar/nav-config";
-import { useSidebar } from "@/components/ui/sidebar";
+import { useSidebar } from "@monashautomation/ui/sidebar";
 import { isPrintingPath, PRINTING_ROUTES } from "@/lib/printingRoutes";
 import { cn } from "@/lib/utils";
 

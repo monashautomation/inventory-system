@@ -3,15 +3,15 @@ import { ApiTokensCard } from "@/components/user/ApiTokensCard";
 import { UpdateNameCard } from "@daveyplate/better-auth-ui";
 import { authClient } from "@/auth/client";
 import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+} from "@monashautomation/ui/card";
+import { Separator } from "@monashautomation/ui/separator";
 import { LogOut, Shield } from "lucide-react";
 
 export default function Settings() {

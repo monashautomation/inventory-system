@@ -1,17 +1,17 @@
 import { PageHeader } from "@/components/printing/PageHeader";
 import { type FormEvent, useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import { Input } from "@monashautomation/ui/input";
+import { Button } from "@monashautomation/ui/button";
+import { Label } from "@monashautomation/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { authClient } from "@/auth/client";

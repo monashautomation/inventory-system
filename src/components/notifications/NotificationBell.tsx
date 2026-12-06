@@ -2,13 +2,13 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "@monashautomation/ui/popover";
+import { ScrollArea } from "@monashautomation/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
 function relativeTime(date: Date): string {

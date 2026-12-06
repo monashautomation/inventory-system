@@ -3,19 +3,19 @@ import { PageHeader } from "@/components/printing/PageHeader";
 import { PRINTING_ROUTES } from "@/lib/printingRoutes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@monashautomation/ui/card";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+} from "@monashautomation/ui/select";
+import { Label } from "@monashautomation/ui/label";
 import { PrintRatingDialog } from "@/components/print/PrintRatingDialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@monashautomation/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import { toast } from "sonner";
 import {
   Video,

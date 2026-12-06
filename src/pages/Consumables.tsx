@@ -18,7 +18,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 import { RequestConsumableDialog } from "@/components/request-consumable-dialog";
 import { TableActions } from "@/components/data-table/table-actions";
 import ErrorPage from "./Error";

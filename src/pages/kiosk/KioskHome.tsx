@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useKiosk } from "@/contexts/kiosk-context";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@monashautomation/ui/button";
+import { Card, CardContent } from "@monashautomation/ui/card";
 import {
   LogOut,
   Clock,
