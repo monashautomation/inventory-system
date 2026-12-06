@@ -73,6 +73,7 @@
         "fflate": "^0.8.2",
         "framer-motion": "^12.23.12",
         "hono": "^4.9.9",
+        "jose": "6.1.0",
         "husky": "^9.1.7",
         "jsdom": "^26.1.0",
         "json-schema-to-zod": "^2.6.1",
