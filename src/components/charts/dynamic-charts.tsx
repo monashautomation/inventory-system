@@ -190,7 +190,7 @@ export function ChartAreaDynamic({
             />
             <ChartTooltip
               content={<ChartTooltipContent />}
-              labelFormatter={(label) => `Date: ${label}`}
+              labelFormatter={(label) => `Date: ${typeof label === "string" || typeof label === "number" ? label : ""}`}
             />
             <Area
               type="monotone"
