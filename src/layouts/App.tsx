@@ -1,4 +1,4 @@
-import { PRINTING_ROUTES, isPrintingPath } from "@/lib/printingRoutes";
+import { isPrintingPath } from "@/lib/printingRoutes";
 import { useWorkspaceBranding } from "@/hooks/use-workspace-branding";
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link, Outlet } from "react-router-dom";
@@ -11,9 +11,12 @@ import {
   BreadcrumbSeparator,
 } from "@monashautomation/ui/breadcrumb";
 import { AppSidebarLayout } from "@monashautomation/ui/app-sidebar";
+import { AccountMenu } from "@/components/sidebar/account-menu";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { MobileTabBar } from "@/components/sidebar/mobile-tab-bar";
 import { useNav } from "@/components/sidebar/use-nav";
+import { WorkspaceSwitcher } from "@/components/sidebar/workspace-switcher";
+import { WORKSPACES } from "@/lib/workspaces";
 import { OutageBanner } from "@/components/OutageBanner";
 import { WhatsNewDialog } from "@/components/whats-new/WhatsNewDialog";
 
@@ -62,7 +65,6 @@ export default function Layout() {
   const { pathname } = useLocation();
   useWorkspaceBranding(isPrintingPath(pathname) ? "printing" : "inventory");
   const nav = useNav();
-  const hideSidebarTrigger = pathname === PRINTING_ROUTES.cameras;
   const [breadcrumbTrail, setBreadcrumbTrail] = useState<Location[] | null>(
     null,
   );
@@ -82,11 +84,15 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <WhatsNewDialog />
       <AppSidebarLayout
+        appName={WORKSPACES[nav.workspace].label}
+        appHref="/dashboard"
+        appMenu={<WorkspaceSwitcher current={nav.workspace} />}
+        helpHref="https://tickets.monashautomation.com"
+        user={<AccountMenu />}
         sidebar={<AppSidebar nav={nav} />}
         tabBar={<MobileTabBar nav={nav} />}
         banner={<OutageBanner />}
-        hideTrigger={hideSidebarTrigger}
-        topLeft={
+        crumbs={
           <Breadcrumb>
             <BreadcrumbList>
               {breadcrumbTrail?.map((loc, idx) => (
@@ -106,7 +112,7 @@ export default function Layout() {
             </BreadcrumbList>
           </Breadcrumb>
         }
-        topRight={
+        apps={
           // The dashboard's app switcher (script in index.html): an Apps menu of the
           // person's own apps, or this All apps link if the dashboard doesn't answer.
           <ma-app-switcher className="text-sm">

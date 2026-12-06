@@ -13,7 +13,7 @@ import { WORKSPACES, type Workspace } from "@/lib/workspaces";
 const ALL_APPS_URL = "https://dash.monashautomation.com/apps";
 
 /**
- * Shows which app you are in (logo + name) and switches to the other one.
+ * The app name in the shared top bar, which also switches between Inventory and Printing.
  * "All apps" opens the Automation Dashboard's Apps page.
  */
 export function WorkspaceSwitcher({
@@ -30,23 +30,11 @@ export function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex min-h-11 items-center gap-1.5 rounded-md px-1 text-left text-lg font-semibold text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Current app: ${active.label}. Switch app`}
         >
-          <img
-            src={active.logo}
-            alt=""
-            className="h-10 w-10 shrink-0 rounded-[28%] shadow-sm"
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-bold leading-tight">
-              {active.label}
-            </span>
-            <span className="block text-xs text-sidebar-foreground/60">
-              Monash Automation
-            </span>
-          </span>
-          <ChevronsUpDown className="h-4 w-4 shrink-0 text-sidebar-foreground/60" />
+          <span className="truncate">{active.label}</span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
