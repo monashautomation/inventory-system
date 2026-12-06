@@ -14,8 +14,8 @@ import SuperJSON from "superjson";
 import { getBaseUrl } from "./lib/utils";
 import { loadToken } from "./lib/kiosk-crypto";
 function redirectToLogin() {
-  if (!window.location.pathname.startsWith("/login")) {
-    window.location.href = "/login";
+  if (!window.location.pathname.startsWith("/auth/")) {
+    window.location.href = "/auth/sign-in";
   }
 }
 

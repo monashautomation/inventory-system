@@ -20,7 +20,8 @@ export default function Settings() {
 
   async function handleSignOut() {
     await authClient.signOut();
-    void navigate("/");
+    // ?signedout stops the sign-in page from signing straight back in.
+    void navigate("/auth/sign-in?signedout");
   }
 
   return (

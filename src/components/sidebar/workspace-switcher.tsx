@@ -9,13 +9,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { WORKSPACES, type Workspace } from "@/lib/workspaces";
 
-// Authentik application library, the central launcher for all our apps.
-const AUTHENTIK_LIBRARY_URL =
-  "https://auth.monashautomation.com/if/user/#/library";
+// The Automation Dashboard's Apps page: every app this person can open, in Authentik's sections.
+const ALL_APPS_URL = "https://dash.monashautomation.com/apps";
 
 /**
  * Shows which app you are in (logo + name) and switches to the other one.
- * Authentik remains the launcher; "All apps" links back to it.
+ * "All apps" opens the Automation Dashboard's Apps page.
  */
 export function WorkspaceSwitcher({
   current,
@@ -65,7 +64,7 @@ export function WorkspaceSwitcher({
         })}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <a href={AUTHENTIK_LIBRARY_URL}>
+          <a href={ALL_APPS_URL}>
             <LayoutGrid className="h-4 w-4" />
             All apps
           </a>
