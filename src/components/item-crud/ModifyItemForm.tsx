@@ -10,24 +10,24 @@ import {
   FormField,
   FormItem,
   FormLabel,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "@monashautomation/ui/form";
+import { Input } from "@monashautomation/ui/input";
 import { CascadingLocation } from "./CascadingLocation";
 import { useCallback, useEffect, useState } from "react";
 import { NumberInput } from "../inputs/numeric-input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
-} from "../ui/hover-card";
+} from "@monashautomation/ui/hover-card";
 import { CircleQuestionMark, PlusIcon, X } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@monashautomation/ui/switch";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Badge } from "../ui/badge";
+import { Badge } from "@monashautomation/ui/badge";
 import { authClient } from "@/auth/client";
-import { Separator } from "../ui/separator";
+import { Separator } from "@monashautomation/ui/separator";
 import SupplierManager from "./SupplierManager";
 
 type GetItemOutput = inferProcedureOutput<

@@ -3,7 +3,7 @@ import {
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+} from "@monashautomation/ui/breadcrumb";
 import {
   Command,
   CommandEmpty,
@@ -11,15 +11,15 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command";
+} from "@monashautomation/ui/command";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@monashautomation/ui/popover";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Button } from "./ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/client/trpc";

@@ -5,7 +5,7 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-} from "@/components/ui/chart";
+} from "@monashautomation/ui/chart";
 import {
   Bar,
   BarChart,
@@ -24,8 +24,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@monashautomation/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
 
 type ChartData = Record<string, string | number>;
 
@@ -190,7 +190,7 @@ export function ChartAreaDynamic({
             />
             <ChartTooltip
               content={<ChartTooltipContent />}
-              labelFormatter={(label) => `Date: ${label}`}
+              labelFormatter={(label) => `Date: ${typeof label === "string" || typeof label === "number" ? label : ""}`}
             />
             <Area
               type="monotone"
@@ -236,9 +236,11 @@ export function ChartPieDynamic({
           fill="#8884d8"
           dataKey={dataKey}
           nameKey={nameKey}
-          label={({ [nameKey]: name, percent = 0 }) =>
-            `${String(name)}: ${typeof percent === "number" && !isNaN(percent) ? (percent * 100).toFixed(0) : "N/A"}%`
-          }
+          label={(props) => {
+            const name = (props as unknown as Record<string, unknown>)[nameKey];
+            const percent = props.percent ?? 0;
+            return `${String(name)}: ${typeof percent === "number" && !isNaN(percent) ? (percent * 100).toFixed(0) : "N/A"}%`;
+          }}
         >
           {data.map((_, index) => (
             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

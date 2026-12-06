@@ -1,9 +1,9 @@
 import { useState, useMemo } from "react";
 import { type Table, type Row, flexRender } from "@tanstack/react-table";
-import { TableCell, TableRow } from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@monashautomation/ui/table";
+import { Checkbox } from "@monashautomation/ui/checkbox";
+import { Badge } from "@monashautomation/ui/badge";
+import { Button } from "@monashautomation/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -11,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@monashautomation/ui/sheet";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ItemStatusBadge } from "@/components/data-table/item-status-badge";
 import { ItemRowActions } from "@/components/data-table/item-row-actions";

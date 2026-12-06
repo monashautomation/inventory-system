@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import {
@@ -9,8 +9,8 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "../ui/form";
-import { Input } from "../ui/input";
+} from "@monashautomation/ui/form";
+import { Input } from "@monashautomation/ui/input";
 import { NumberInput } from "../inputs/numeric-input";
 import { useCallback, useState } from "react";
 import { CascadingLocation } from "./CascadingLocation";

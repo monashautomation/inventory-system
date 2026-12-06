@@ -1,5 +1,5 @@
 import { ShoppingCart, Toilet } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,15 +8,15 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import { DialogClose } from "@radix-ui/react-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { CartDialogItem } from "@/components/cart/cart-item";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@monashautomation/ui/badge";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form } from "@/components/ui/form";
+import { Form } from "@monashautomation/ui/form";
 
 export const cartItemSchema = z.object({
   id: z.uuid(),

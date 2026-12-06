@@ -9,8 +9,25 @@ const RECENT_PRINT_MS = 7 * 86_400_000;
 export type PrintState = "waiting" | "finished" | "failed" | "cancelled";
 
 export interface DashSummary {
-  loans: { id: string; itemId: string; name: string; serial: string; quantity: number; since: string; location: string | null; path: string }[];
-  prints: { id: string; name: string; state: PrintState; printer: string | null; createdAt: string; endedAt: string | null; path: string }[];
+  loans: {
+    id: string;
+    itemId: string;
+    name: string;
+    serial: string;
+    quantity: number;
+    since: string;
+    location: string | null;
+    path: string;
+  }[];
+  prints: {
+    id: string;
+    name: string;
+    state: PrintState;
+    printer: string | null;
+    createdAt: string;
+    endedAt: string | null;
+    path: string;
+  }[];
 }
 
 /** Bambuddy's terminal statuses (see printQueuePoller) folded into what a person cares about. */
@@ -22,13 +39,20 @@ export function printState(captured: string | null): PrintState {
 }
 
 /** This person's loans and recent prints, as data for the dashboard. Paths are relative to this app. */
-export async function dashSummary(prisma: Db, userId: string, now = new Date()): Promise<DashSummary> {
+export async function dashSummary(
+  prisma: Db,
+  userId: string,
+  now = new Date(),
+): Promise<DashSummary> {
   const [loans, prints] = await Promise.all([
     currentLoans(prisma, userId),
     prisma.printQueueSubmission.findMany({
       where: {
         userId,
-        OR: [{ capturedStatus: null }, { capturedAt: { gte: new Date(now.getTime() - RECENT_PRINT_MS) } }],
+        OR: [
+          { capturedStatus: null },
+          { capturedAt: { gte: new Date(now.getTime() - RECENT_PRINT_MS) } },
+        ],
       },
       orderBy: { createdAt: "desc" },
       take: 10,

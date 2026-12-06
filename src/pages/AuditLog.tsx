@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
+import { Label } from "@monashautomation/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@monashautomation/ui/table";
 import Loading from "@/components/misc/loading";
 import ErrorPage from "@/pages/Error";
 import { authClient } from "@/auth/client";

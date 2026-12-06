@@ -6,7 +6,7 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/components/ui/sheet";
+} from "@monashautomation/ui/sheet";
 import ModifyItemForm from "@/components/item-crud/ModifyItemForm";
 
 type GetItemOutput = inferProcedureOutput<

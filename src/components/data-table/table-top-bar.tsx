@@ -1,5 +1,5 @@
 import type { Table } from "@tanstack/react-table";
-import { Input } from "@/components/ui/input";
+import { Input } from "@monashautomation/ui/input";
 import { DataTableViewOptions } from "@/components/data-table/column-toggle";
 import type React from "react";
 import { useDeferredValue, useEffect, useState } from "react";

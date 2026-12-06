@@ -9,31 +9,31 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+} from "@monashautomation/ui/dialog";
+import { Button } from "@monashautomation/ui/button";
+import { Badge } from "@monashautomation/ui/badge";
+import { Skeleton } from "@monashautomation/ui/skeleton";
+import { Alert, AlertDescription } from "@monashautomation/ui/alert";
 import {
   blockedPrinterReasons,
   evaluateTargeting,
   type GatePrinter,
   type GateTargeting,
 } from "@/lib/queueGate";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { Label } from "@monashautomation/ui/label";
+import { Input } from "@monashautomation/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@monashautomation/ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -41,8 +41,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command";
-import { Switch } from "@/components/ui/switch";
+} from "@monashautomation/ui/command";
+import { Switch } from "@monashautomation/ui/switch";
 import { toast } from "sonner";
 import {
   AlertTriangle,

@@ -1,9 +1,9 @@
 import { trpc } from "@/client/trpc";
 import CheckinItem from "@/components/checkin/CheckinItem";
 import Loading from "@/components/misc/loading";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Form, FormField } from "@/components/ui/form";
+import { Button } from "@monashautomation/ui/button";
+import { Card } from "@monashautomation/ui/card";
+import { Form, FormField } from "@monashautomation/ui/form";
 import { QRScanner } from "@/components/ui/qr-scanner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";

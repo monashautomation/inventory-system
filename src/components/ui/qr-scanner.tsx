@@ -1,14 +1,14 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { Button } from "./button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "./dialog";
+} from "@monashautomation/ui/dialog";
 import { AlertCircle, Camera, CheckCircle2, Info, X } from "lucide-react";
-import { Alert, AlertDescription } from "./alert";
+import { Alert, AlertDescription } from "@monashautomation/ui/alert";
 import { BrowserMultiFormatReader } from "@zxing/library";
 
 export type ScanFeedback = {

@@ -18,7 +18,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@monashautomation/ui/table";
 import { DataTablePagination } from "@/components/data-table/pagination";
 import { DataRows } from "@/components/data-table/data-rows";
 import { TableTopBar } from "@/components/data-table/table-top-bar";

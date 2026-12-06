@@ -5,17 +5,17 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+} from "@monashautomation/ui/dialog";
+import { Button } from "@monashautomation/ui/button";
+import { Label } from "@monashautomation/ui/label";
+import { Input } from "@monashautomation/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import { toast } from "sonner";
 import { Check, Pencil, Search, Tag } from "lucide-react";
 import {

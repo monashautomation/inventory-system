@@ -6,7 +6,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@monashautomation/ui/card";
 import { trpc } from "@/client/trpc";
 import Loading from "@/components/misc/loading";
 import { useState } from "react";

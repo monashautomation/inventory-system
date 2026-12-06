@@ -6,10 +6,10 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-} from "@/components/ui/sheet";
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
+} from "@monashautomation/ui/sheet";
+import { Card, CardContent } from "@monashautomation/ui/card";
+import { Separator } from "@monashautomation/ui/separator";
+import { Button } from "@monashautomation/ui/button";
 import { MoveUpLeft, MoveUpRight, Flame } from "lucide-react";
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";

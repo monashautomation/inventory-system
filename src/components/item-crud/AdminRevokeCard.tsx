@@ -1,7 +1,7 @@
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import { Button } from "@monashautomation/ui/button";
 import { UserX } from "lucide-react";
 
 interface AdminRevokeCardProps {

@@ -1,21 +1,21 @@
 import { validate as isValidUUID } from "uuid";
 import { useParams } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import { Badge } from "@monashautomation/ui/badge";
 import { QRCodeCanvas } from "qrcode.react";
 import { trpc } from "@/client/trpc";
 import ErrorPage from "./Error";
 import Loading from "@/components/misc/loading";
 import { ImageZoom } from "@/components/ui/image-zoom";
 import { useRef, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@monashautomation/ui/skeleton";
 import RestockForm from "@/components/item-crud/RestockForm";
 import { AdminAssignCard } from "@/components/item-crud/AdminAssignCard";
 import { AdminRevokeCard } from "@/components/item-crud/AdminRevokeCard";
 import { authClient } from "@/auth/client";
 import { PrintButton } from "@/components/print-label";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@monashautomation/ui/button";
+import { Textarea } from "@monashautomation/ui/textarea";
 import { toast } from "sonner";
 import {
   Pencil,
@@ -33,7 +33,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@monashautomation/ui/dropdown-menu";
 import { ItemStatusBadge } from "@/components/data-table/item-status-badge";
 import { getLoanState } from "@/lib/loan";
 import {
@@ -45,7 +45,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 
 interface ItemDetailsProps {
   passedId?: string;

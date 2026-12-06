@@ -7,11 +7,11 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+} from "@monashautomation/ui/dialog";
+import { Button } from "@monashautomation/ui/button";
+import { Checkbox } from "@monashautomation/ui/checkbox";
+import { Textarea } from "@monashautomation/ui/textarea";
+import { Label } from "@monashautomation/ui/label";
 import { Loader2, CheckCircle2, Smile, Frown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";

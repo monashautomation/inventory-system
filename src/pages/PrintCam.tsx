@@ -1,8 +1,8 @@
 import { PRINTING_ROUTES } from "@/lib/printingRoutes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Button } from "@/components/ui/button";
-import { useSidebar } from "@/components/ui/sidebar";
+import { Button } from "@monashautomation/ui/button";
+import { useSidebar } from "@monashautomation/ui/sidebar";
 import logoHorizontal from "@/assets/Horizontal White & Blue.svg";
 
 interface PrinterCamData {

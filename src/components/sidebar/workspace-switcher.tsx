@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@monashautomation/ui/dropdown-menu";
 import { WORKSPACES, type Workspace } from "@/lib/workspaces";
 
 // The Automation Dashboard's Apps page: every app this person can open, in Authentik's sections.

@@ -1,7 +1,7 @@
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Button } from "../ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@monashautomation/ui/popover";
+import { Button } from "@monashautomation/ui/button";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import {
   Command,
@@ -10,7 +10,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "../ui/command";
+} from "@monashautomation/ui/command";
 import { cn, truncateString } from "@/lib/utils";
 import React, { useState } from "react";
 import { useLocation } from "@/hooks/use-location";

@@ -5,8 +5,8 @@ import { trpc } from "@/client/trpc";
 import { useKiosk } from "@/contexts/kiosk-context";
 import type { TRPCClientErrorLike } from "@trpc/client";
 import type { AppRouter } from "@/server/api/routers/_app";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +15,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import logoLight from "@/assets/Horizontal Black & Blue.svg";

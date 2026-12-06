@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useState, useRef } from "react";
 import { NumericFormat, type NumericFormatProps } from "react-number-format";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
 
 export interface NumberInputProps
   extends Omit<NumericFormatProps, "value" | "onValueChange"> {

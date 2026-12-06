@@ -4,7 +4,10 @@ import type { DetailedHTMLProps, HTMLAttributes } from "react";
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "ma-app-switcher": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>;
+      "ma-app-switcher": DetailedHTMLProps<
+        HTMLAttributes<HTMLElement>,
+        HTMLElement
+      >;
     }
   }
 }

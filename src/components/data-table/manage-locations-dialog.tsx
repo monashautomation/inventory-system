@@ -1,21 +1,21 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@monashautomation/ui/button";
+import { Input } from "@monashautomation/ui/input";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@monashautomation/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@monashautomation/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +25,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@monashautomation/ui/alert-dialog";
 import { Pencil, Trash2, Check, X, Plus, ChevronRight } from "lucide-react";
 import type { LocationListOutput } from "@/server/schema/location.schema";
 

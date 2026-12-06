@@ -14,7 +14,7 @@ import {
   isNavActive,
   type NavItem,
 } from "@/components/sidebar/nav-config";
-import { Button } from "@/components/ui/button";
+import { Button } from "@monashautomation/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -26,7 +26,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from "@monashautomation/ui/sidebar";
 import { UserAvatar } from "@/components/user/UserAvatar";
 import { useCart } from "@/contexts/cart-context";
 import { isPrintingPath } from "@/lib/printingRoutes";

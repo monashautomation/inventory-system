@@ -5,19 +5,19 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@monashautomation/ui/sheet";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@monashautomation/ui/button";
+import { Checkbox } from "@monashautomation/ui/checkbox";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
-} from "@/components/ui/hover-card";
+} from "@monashautomation/ui/hover-card";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@monashautomation/ui/badge";
 import { ItemStatusBadge } from "@/components/data-table/item-status-badge";
 import { ItemRowActions } from "@/components/data-table/item-row-actions";
 import { getLoanState } from "@/lib/loan";
