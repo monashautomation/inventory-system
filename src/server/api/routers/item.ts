@@ -11,6 +11,7 @@ import { itemCheckin } from "../utils/item/item.checkin";
 import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import type { PrintResponse } from "../utils/item/item.utils";
 import { itemBulkDelete } from "../utils/item/item.delete";
+import { itemSearchWhere } from "../utils/item/item.search";
 
 export const itemRouter = router({
   create: adminProcedure
@@ -275,28 +276,7 @@ export const itemRouter = router({
                 mode: "insensitive" as const,
               },
             }
-          : filter
-            ? {
-                OR: [
-                  {
-                    name: {
-                      contains: filter,
-                      mode: "insensitive" as const,
-                    },
-                  },
-                  {
-                    tags: {
-                      some: {
-                        name: {
-                          contains: filter,
-                          mode: "insensitive" as const,
-                        },
-                      },
-                    },
-                  },
-                ],
-              }
-            : {}),
+          : itemSearchWhere(filter)),
       };
 
       const orderBy =
@@ -332,25 +312,38 @@ export const itemRouter = router({
       };
     }),
 
-  listForAssets: userProcedure
+  /**
+   * The Assets and Consumables pages: one entry per item name (a "type"), paginated by name,
+   * with every unit of each type on the page. Search needs every word to match somewhere
+   * (name, serial, notes, tag, location); a type is shown with all its units in the place
+   * being browsed, not only the units that matched.
+   */
+  browse: userProcedure
     .input(
       z.object({
+        consumable: z.boolean(),
         locationId: z.uuid().optional().nullable(),
         tagGroupId: z.uuid().optional(),
-        filter: z.string().optional(),
+        filter: z.string().max(200).optional(),
         page: z.number().min(0).default(0),
-        pageSize: z.number().min(1).max(100).default(10),
+        pageSize: z.number().min(1).max(100).default(20),
         sortOrder: z.enum(["asc", "desc"]).default("asc"),
       }),
     )
     .query(async ({ input }) => {
-      const { locationId, tagGroupId, filter, page, pageSize, sortOrder } =
-        input;
+      const {
+        consumable,
+        locationId,
+        tagGroupId,
+        filter,
+        page,
+        pageSize,
+        sortOrder,
+      } = input;
 
-      let locationIds: string[] | undefined = undefined;
-      if (locationId) {
-        locationIds = await getLocationTreeIds(locationId);
-      }
+      const locationIds = locationId
+        ? await getLocationTreeIds(locationId)
+        : undefined;
 
       let tagIds: string[] | undefined = undefined;
       if (tagGroupId) {
@@ -358,41 +351,21 @@ export const itemRouter = router({
           where: { id: tagGroupId },
           include: { tags: { select: { id: true } } },
         });
-        if (tagGroup) {
-          tagIds = tagGroup.tags.map((tag) => tag.id);
-        }
+        if (tagGroup) tagIds = tagGroup.tags.map((tag) => tag.id);
       }
 
-      // Base structural filters (no text search) - used to fetch all sibling items
+      // Where we're browsing (no text search): every unit of a type shown here.
       const baseWhere = {
-        consumable: { is: null },
+        consumable: consumable ? { isNot: null } : { is: null },
         deleted: false,
         ...(locationIds ? { locationId: { in: locationIds } } : {}),
         ...(tagIds && tagIds.length > 0
           ? { tags: { some: { id: { in: tagIds } } } }
           : {}),
       };
+      const filteredWhere = { ...baseWhere, ...itemSearchWhere(filter) };
 
-      // Text search added on top for the name-discovery step
-      const filteredWhere = {
-        ...baseWhere,
-        ...(filter
-          ? {
-              OR: [
-                { name: { contains: filter, mode: "insensitive" as const } },
-                {
-                  tags: {
-                    some: {
-                      name: { contains: filter, mode: "insensitive" as const },
-                    },
-                  },
-                },
-              ],
-            }
-          : {}),
-      };
-
-      // Step 1: paginate distinct names that match the filter
+      // Step 1: the page of distinct names that match.
       const [nameGroups, allNameGroups] = await Promise.all([
         prisma.item.groupBy({
           by: ["name"],
@@ -401,16 +374,13 @@ export const itemRouter = router({
           take: pageSize,
           orderBy: { name: sortOrder },
         }),
-        prisma.item.groupBy({
-          by: ["name"],
-          where: filteredWhere,
-        }),
+        prisma.item.groupBy({ by: ["name"], where: filteredWhere }),
       ]);
-
       const totalCount = allNameGroups.length;
       const names = nameGroups.map((g) => g.name);
 
-      // Step 2: fetch ALL items for those names (no text filter - show all siblings)
+      // Step 2: every unit of those types here. Only the latest loan record is needed to
+      // tell whether a unit is out.
       const items =
         names.length > 0
           ? await prisma.item.findMany({
@@ -419,9 +389,9 @@ export const itemRouter = router({
                 location: true,
                 tags: true,
                 consumable: true,
-                ItemRecords: true,
+                ItemRecords: { orderBy: { createdAt: "desc" }, take: 1 },
               },
-              orderBy: { name: sortOrder },
+              orderBy: [{ name: sortOrder }, { serial: "asc" }],
             })
           : [];
 

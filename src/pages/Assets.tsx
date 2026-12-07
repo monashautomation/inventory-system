@@ -1,23 +1,8 @@
-"use client";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { DataTable } from "@/components/data-table/data-table";
-import Loading from "@/components/misc/loading";
-import Items from "@/layouts/Items";
-import { useCart } from "@/contexts/cart-context";
-import { trpc } from "@/client/trpc";
-import type { inferProcedureOutput } from "@trpc/server";
-import type { AppRouter } from "@/server/api/routers/_app";
-import { TableActions } from "@/components/data-table/table-actions";
-import { AssetDataRows } from "@/components/data-table/asset-data-rows";
-import { ManageLocationsDialog } from "@/components/data-table/manage-locations-dialog";
-import ErrorPage from "./Error";
-import { Route, Routes, useParams } from "react-router-dom";
-import LocationBreadcrumb from "@/components/Location";
-import ModifyItemSheet from "@/components/item-crud/ModifyItemSheet";
+import { useParams } from "react-router-dom";
 import { keepPreviousData } from "@tanstack/react-query";
-import type { SortingState } from "@tanstack/react-table";
-import { authClient } from "@/auth/client";
+import type { inferProcedureOutput } from "@trpc/server";
 import { Button } from "@monashautomation/ui/button";
 import {
   AlertDialog,
@@ -30,121 +15,101 @@ import {
   AlertDialogTitle,
 } from "@monashautomation/ui/alert-dialog";
 import { MapPin } from "lucide-react";
+import { authClient } from "@/auth/client";
+import { trpc } from "@/client/trpc";
+import type { AppRouter } from "@/server/api/routers/_app";
+import { useCart } from "@/contexts/cart-context";
+import { groupItems, type ItemGroup } from "@/lib/item-groups";
+import Items from "@/layouts/Items";
+import { DataTable } from "@/components/data-table/data-table";
+import { TableActions } from "@/components/data-table/table-actions";
+import { AssetDataRows } from "@/components/data-table/asset-data-rows";
+import { AddDialog } from "@/components/data-table/add-dialog";
+import { ManageLocationsDialog } from "@/components/data-table/manage-locations-dialog";
+import ModifyItemSheet from "@/components/item-crud/ModifyItemSheet";
+import { ItemBrowser, Pager } from "@/components/browse/item-browser";
+import { useBrowseView } from "@/hooks/use-browse-view";
+import { ItemCards } from "@/components/browse/item-cards";
+import { ItemList } from "@/components/browse/item-list";
+import { ItemPanel } from "@/components/browse/item-panel";
+import { SearchBox } from "@/components/browse/search-box";
 
-type GetItemsOutput = inferProcedureOutput<
-  AppRouter["item"]["list"]
+type BrowseItem = inferProcedureOutput<
+  AppRouter["item"]["browse"]
 >["items"][number];
 
 const Assets = () => {
   const { addItem, itemInCart, getItem } = useCart();
   const { "*": locationPath } = useParams();
-  const locationId = locationPath?.split("/").pop();
+  const locationId = locationPath?.split("/").filter(Boolean).pop() ?? null;
 
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
-  const [locationsDialogOpen, setLocationsDialogOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<GetItemsOutput | null>(null);
+  const userId = session?.user.id;
+  const [view, setView] = useBrowseView(isAdmin);
 
-  // Manage pagination state
   const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(24);
   const [filter, setFilter] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-
-  // Manage Modify Sheet state
-  const [selectedItem, setSelectedItem] = useState<GetItemsOutput | null>(null);
+  const [openName, setOpenName] = useState<string | null>(null);
+  const [locationsDialogOpen, setLocationsDialogOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<BrowseItem | null>(null);
+  const [selectedItem, setSelectedItem] = useState<BrowseItem | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-  // Fetch paginated data
-  const { data, isLoading, error, refetch } = trpc.item.listForAssets.useQuery(
+  // A new place or search starts at the first page.
+  useEffect(() => setPageIndex(0), [locationId, filter]);
+
+  const { data, isLoading, error, refetch } = trpc.item.browse.useQuery(
     {
-      locationId: locationId === "" ? null : locationId,
+      consumable: false,
+      locationId,
       filter: filter || undefined,
       page: pageIndex,
       pageSize,
-      sortOrder: sorting[0]?.desc ? "desc" : "asc",
     },
-    {
-      placeholderData: keepPreviousData,
-      staleTime: 1000,
-    },
+    { placeholderData: keepPreviousData, staleTime: 1000 },
   );
 
   const deleteMut = trpc.item.delete.useMutation({
-    onError: (error) => {
-      toast.error(`Failed to delete item: ${error.message}`);
-    },
+    onError: (e) => toast.error(`Failed to delete item: ${e.message}`),
     onSuccess: async () => {
-      toast.success("Item deleted successfully.");
+      toast.success("Item deleted.");
       await refetch();
     },
   });
 
-  // Reset pageIndex if it exceeds available pages
-  useEffect(() => {
-    if (data?.totalCount !== undefined && data.totalCount > 0) {
-      const maxPageIndex = Math.max(
-        0,
-        Math.ceil(data.totalCount / pageSize) - 1,
-      );
-      if (pageIndex > maxPageIndex) {
-        setPageIndex(maxPageIndex);
-      }
-    }
-  }, [data?.totalCount, pageIndex, pageSize]);
+  const items = data?.items ?? [];
+  const groups = groupItems(items, userId);
+  const openGroup = groups.find((g) => g.name === openName) ?? null;
+  const pageCount = data?.pageCount ?? 0;
 
-  // Handle adding item to cart
   const handleAddToCart = useCallback(
-    (item: GetItemsOutput) => {
-      if (item) {
-        if (!item.consumable) {
-          if (item.stored === false) {
-            toast.error(
-              `${item.name} is marked as Lab Use and cannot be checked out.`,
-            );
-            return;
-          }
-
-          const latest = item.ItemRecords?.slice().sort(
-            (a, b) =>
-              new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-          )[0];
-          if (latest?.loaned) {
-            toast.error(`${item.name} is currently on loan.`);
-            return;
-          }
-        }
-        const added = addItem({ ...item, quantity: 1 });
-        if (added) {
-          toast.success("Item added to cart.");
-        }
+    (item: BrowseItem) => {
+      if (item.stored === false) {
+        toast.error(`${item.name} is for lab use and can't be borrowed.`);
+        return;
       }
+      if (item.ItemRecords?.[0]?.loaned) {
+        toast.error(`${item.name} is on loan.`);
+        return;
+      }
+      if (addItem({ ...item, quantity: 1 }))
+        toast.success(`${item.name} added to your cart.`);
     },
     [addItem],
   );
 
-  // Handle modify action
-  const handleModify = useCallback((item: GetItemsOutput) => {
+  const handleModify = useCallback((item: BrowseItem) => {
     setSelectedItem(item);
     setIsSheetOpen(true);
   }, []);
 
-  // Handle delete action
-  const handleDelete = useCallback((item: GetItemsOutput) => {
-    setItemToDelete(item);
-  }, []);
+  const handleDelete = useCallback(
+    (item: BrowseItem) => setItemToDelete(item),
+    [],
+  );
 
-  const handleFilterChange = useCallback((f: string) => {
-    setFilter(f);
-    setPageIndex(0);
-  }, []);
-
-  const handleSortingChange = useCallback((s: typeof sorting) => {
-    setSorting(s);
-    setPageIndex(0);
-  }, []);
-
-  // Memoize columns to prevent re-creation on every render
   const getCartQuantity = useCallback(
     (id: string) => getItem(id)?.quantity ?? 0,
     [getItem],
@@ -161,7 +126,7 @@ const Assets = () => {
         getCartQuantity,
         isDeleting: deleteMut.isPending,
         isAdmin,
-        currentUserId: session?.user.id,
+        currentUserId: userId,
         disableFieldSorting: true,
       }),
     [
@@ -172,86 +137,124 @@ const Assets = () => {
       getCartQuantity,
       deleteMut.isPending,
       isAdmin,
-      session?.user.id,
+      userId,
     ],
   );
 
-  if (isLoading && !data) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Routes>
-          <Route path="*" element={<LocationBreadcrumb />} />
-        </Routes>
-        <Loading />
-      </div>
-    );
-  }
+  const total = data?.totalCount ?? 0;
+  const resultText = filter
+    ? `${total} ${total === 1 ? "item matches" : "items match"}`
+    : data
+      ? `${total} ${total === 1 ? "item" : "items"}`
+      : undefined;
 
-  if (error) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Routes>
-          <Route path="*" element={<LocationBreadcrumb />} />
-        </Routes>
-        <ErrorPage message={error.message} />
-      </div>
-    );
-  }
+  const open = (group: ItemGroup<BrowseItem>) => setOpenName(group.name);
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Header Section */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-left">Assets</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your inventory of assets
-          </p>
-        </div>
-        {isAdmin ? (
-          <Button
-            variant="outline"
-            className="shrink-0"
-            onClick={() => setLocationsDialogOpen(true)}
-          >
-            <MapPin className="mr-2 h-4 w-4" />
-            Manage Locations
-          </Button>
-        ) : null}
-      </div>
-
-      <Routes>
-        <Route path="*" element={<LocationBreadcrumb />} />
-      </Routes>
-
-      <DataTable
-        columns={columns}
-        data={data?.items ?? []}
-        filterKey="name"
-        filterValue={filter}
-        onFilterChange={handleFilterChange}
-        onSortingChange={handleSortingChange}
-        BarComponents={(table) => (
-          <TableActions table={table} onRefetch={refetch} isAdmin={isAdmin} />
-        )}
-        pageIndex={pageIndex}
-        pageSize={pageSize}
-        onPageChange={setPageIndex}
-        onPageSizeChange={setPageSize}
-        totalCount={data?.totalCount}
-        renderRows={(table) => (
-          <AssetDataRows
-            table={table}
-            onAddToCart={handleAddToCart}
-            onModify={handleModify}
-            onDelete={handleDelete}
-            itemInCart={itemInCart}
-            getCartQuantity={getCartQuantity}
-            isDeleting={deleteMut.isPending}
-            isAdmin={isAdmin}
-            currentUserId={session?.user.id}
+    <>
+      <ItemBrowser
+        kind="assets"
+        title="Assets"
+        description="Borrow equipment, and see where everything lives"
+        headerAction={
+          isAdmin ? (
+            <div className="flex shrink-0 gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setLocationsDialogOpen(true)}
+              >
+                <MapPin className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Manage locations</span>
+              </Button>
+              {view === "table" ? null : <AddDialog />}
+            </div>
+          ) : null
+        }
+        locationId={locationId}
+        search={
+          <SearchBox
+            value={filter}
+            onChange={setFilter}
+            placeholder="Search name, serial, tag, place"
+            resultText={resultText}
           />
+        }
+        view={view}
+        onViewChange={setView}
+        isAdmin={isAdmin}
+        isLoading={isLoading && !data}
+        error={error ? error.message : null}
+        isEmpty={!!data && items.length === 0}
+        hasQuery={!!filter}
+      >
+        {view === "table" ? (
+          <DataTable
+            columns={columns}
+            data={items}
+            filterKey="name"
+            hideSearch
+            BarComponents={(table) => (
+              <TableActions
+                table={table}
+                onRefetch={refetch}
+                isAdmin={isAdmin}
+              />
+            )}
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            onPageChange={setPageIndex}
+            onPageSizeChange={setPageSize}
+            totalCount={data?.totalCount}
+            renderRows={(table) => (
+              <AssetDataRows
+                table={table}
+                onAddToCart={handleAddToCart}
+                onModify={handleModify}
+                onDelete={handleDelete}
+                itemInCart={itemInCart}
+                getCartQuantity={getCartQuantity}
+                isDeleting={deleteMut.isPending}
+                isAdmin={isAdmin}
+                currentUserId={userId}
+              />
+            )}
+          />
+        ) : (
+          <>
+            {view === "cards" ? (
+              <ItemCards
+                groups={groups}
+                itemInCart={itemInCart}
+                onAddToCart={handleAddToCart}
+                onOpen={open}
+              />
+            ) : (
+              <ItemList
+                groups={groups}
+                itemInCart={itemInCart}
+                onAddToCart={handleAddToCart}
+                onOpen={open}
+              />
+            )}
+            <Pager
+              page={pageIndex}
+              pageCount={pageCount}
+              onPage={setPageIndex}
+            />
+          </>
         )}
+      </ItemBrowser>
+
+      <ItemPanel
+        group={openGroup}
+        onClose={() => setOpenName(null)}
+        itemInCart={itemInCart}
+        onAddToCart={handleAddToCart}
+        onModify={handleModify}
+        onDelete={handleDelete}
+        isAdmin={isAdmin}
+        isDeleting={deleteMut.isPending}
+        onChanged={() => void refetch()}
       />
 
       {selectedItem && (
@@ -270,16 +273,16 @@ const Assets = () => {
 
       <AlertDialog
         open={!!itemToDelete}
-        onOpenChange={(open) => {
-          if (!open) setItemToDelete(null);
+        onOpenChange={(o) => {
+          if (!o) setItemToDelete(null);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete item?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {itemToDelete?.serial}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete <strong>{itemToDelete?.name}</strong>
-              . This action cannot be undone.
+              This deletes this one <strong>{itemToDelete?.name}</strong>. It
+              can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -298,7 +301,7 @@ const Assets = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };
 

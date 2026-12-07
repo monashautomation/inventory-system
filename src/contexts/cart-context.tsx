@@ -203,6 +203,7 @@ export function CartProvider({
       toast.success("Items checked out successfully");
       clearCart();
       void utils.item.list.invalidate();
+      void utils.item.browse.invalidate();
     },
     onError: (error) => {
       toast.error(`Failed to check out items: ${error.message}`);

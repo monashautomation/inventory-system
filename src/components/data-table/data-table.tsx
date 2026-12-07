@@ -41,6 +41,8 @@ interface DataTableProps<TData extends HasId, TValue> {
   onSortingChange?: (sorting: SortingState) => void;
   totalCount?: number;
   renderRows?: (table: Table<TData>) => React.ReactNode;
+  /** The page has its own search box (Assets, Consumables). */
+  hideSearch?: boolean;
 }
 
 export function DataTable<TData extends HasId, TValue>({
@@ -57,6 +59,7 @@ export function DataTable<TData extends HasId, TValue>({
   onSortingChange,
   totalCount,
   renderRows,
+  hideSearch,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -120,6 +123,7 @@ export function DataTable<TData extends HasId, TValue>({
         filterValue={filterValue}
         onFilterChange={onFilterChange}
         BarComponents={BarComponents(table)}
+        hideSearch={hideSearch}
       />
       <div className="rounded-md border">
         <TableRoot>

@@ -240,6 +240,35 @@ export const locationRouter = router({
       }
     }),
 
+  /** Every location with how many assets and consumables it holds itself (not its children). */
+  tree: userProcedure.query(async () => {
+    const [locations, counts] = await Promise.all([
+      prisma.location.findMany({
+        select: { id: true, name: true, parentId: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.item.groupBy({
+        by: ["locationId"],
+        where: { deleted: false, consumable: { is: null } },
+        _count: { _all: true },
+      }),
+    ]);
+    const consumableCounts = await prisma.item.groupBy({
+      by: ["locationId"],
+      where: { deleted: false, consumable: { isNot: null } },
+      _count: { _all: true },
+    });
+    const assets = new Map(counts.map((c) => [c.locationId, c._count._all]));
+    const consumables = new Map(
+      consumableCounts.map((c) => [c.locationId, c._count._all]),
+    );
+    return locations.map((l) => ({
+      ...l,
+      assets: assets.get(l.id) ?? 0,
+      consumables: consumables.get(l.id) ?? 0,
+    }));
+  }),
+
   list: userProcedure
     .meta({
       mcp: {

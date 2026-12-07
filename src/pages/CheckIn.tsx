@@ -36,6 +36,7 @@ export default function CheckIn() {
       form.reset({ items: [] });
       void utils.itemRecord.getUserLoanedItems.invalidate();
       void utils.item.list.invalidate();
+      void utils.item.browse.invalidate();
     },
     onError: (error) => {
       toast.error(`Failed to check in items: ${error.message}`);
