@@ -2,6 +2,7 @@ import { ShoppingCart, Toilet } from "lucide-react";
 import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -9,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@monashautomation/ui/dialog";
-import { DialogClose } from "@radix-ui/react-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { CartDialogItem } from "@/components/cart/cart-item";
 import { Badge } from "@monashautomation/ui/badge";
