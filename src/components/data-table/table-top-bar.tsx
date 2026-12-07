@@ -38,7 +38,7 @@ export function TableTopBar<TData>({
   }, [deferredFilter, onFilterChange, table, filterKey]);
 
   return (
-    <div className="flex justify-between items-center py-4">
+    <div className="flex flex-wrap justify-between items-center gap-2 pb-3">
       <Input
         placeholder="Search..."
         value={localFilter}
