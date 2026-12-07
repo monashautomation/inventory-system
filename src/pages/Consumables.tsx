@@ -8,7 +8,7 @@ import { useCart } from "@/contexts/cart-context";
 import { trpc } from "@/client/trpc";
 import type { inferProcedureOutput } from "@trpc/server";
 import type { AppRouter } from "@/server/api/routers/_app";
-import { Dialog, DialogOverlay } from "@radix-ui/react-dialog";
+import { Dialog } from "@monashautomation/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -215,7 +215,6 @@ const Consumables = () => {
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogOverlay />
         {selectedItem && (
           <RequestConsumableDialog
             item={selectedItem}

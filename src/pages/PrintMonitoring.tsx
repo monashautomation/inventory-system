@@ -886,7 +886,7 @@ function PrinterDetail({
                   disabled={clearErrorsMutation.isPending}
                   onClick={() =>
                     clearErrorsMutation.mutate({
-                      bambuddyId: status.bambuddyId!,
+                      bambuddyId: status.bambuddyId,
                     })
                   }
                 >
