@@ -178,20 +178,18 @@ const Assets = () => {
 
   if (isLoading && !data) {
     return (
-      <div className="container mx-auto py-10 mb-10">
+      <div className="flex flex-col gap-3">
         <Routes>
           <Route path="*" element={<LocationBreadcrumb />} />
         </Routes>
-        <div className="py-10">
-          <Loading />
-        </div>
+        <Loading />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="container mx-auto py-10 mb-10">
+      <div className="flex flex-col gap-3">
         <Routes>
           <Route path="*" element={<LocationBreadcrumb />} />
         </Routes>
@@ -201,12 +199,12 @@ const Assets = () => {
   }
 
   return (
-    <div className="container py-3 p-6 md:p-8">
+    <div className="flex flex-col gap-3">
       {/* Header Section */}
-      <div className="mb-8 flex items-start justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-left">Assets</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-left">Assets</h1>
+          <p className="text-sm text-muted-foreground">
             Manage your inventory of assets
           </p>
         </div>

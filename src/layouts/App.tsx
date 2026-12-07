@@ -93,24 +93,27 @@ export default function Layout() {
         tabBar={<MobileTabBar nav={nav} />}
         banner={<OutageBanner />}
         crumbs={
-          <Breadcrumb>
-            <BreadcrumbList>
-              {breadcrumbTrail?.map((loc, idx) => (
-                <div key={loc.id} className="flex items-center">
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    {idx === breadcrumbTrail.length - 1 ? (
-                      <BreadcrumbPage>{loc.name}</BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink asChild>
-                        <Link to={`/${loc.id}`}>{loc.name}</Link>
-                      </BreadcrumbLink>
-                    )}
-                  </BreadcrumbItem>
-                </div>
-              ))}
-            </BreadcrumbList>
-          </Breadcrumb>
+          // Only when there's a trail: an empty row is just a gap above the page.
+          breadcrumbTrail?.length ? (
+            <Breadcrumb>
+              <BreadcrumbList>
+                {breadcrumbTrail?.map((loc, idx) => (
+                  <div key={loc.id} className="flex items-center">
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      {idx === breadcrumbTrail.length - 1 ? (
+                        <BreadcrumbPage>{loc.name}</BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink asChild>
+                          <Link to={`/${loc.id}`}>{loc.name}</Link>
+                        </BreadcrumbLink>
+                      )}
+                    </BreadcrumbItem>
+                  </div>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
+          ) : undefined
         }
         apps={
           // The dashboard's app switcher (script in index.html): an Apps menu of the
