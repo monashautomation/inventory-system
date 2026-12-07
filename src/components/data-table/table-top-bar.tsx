@@ -10,12 +10,14 @@ export function TableTopBar<TData>({
   filterValue,
   onFilterChange,
   BarComponents,
+  hideSearch,
 }: {
   table: Table<TData>;
   filterKey: string;
   filterValue?: string;
   onFilterChange?: (filter: string) => void;
   BarComponents: React.JSX.Element;
+  hideSearch?: boolean;
 }) {
   const [localFilter, setLocalFilter] = useState(filterValue ?? "");
   const deferredFilter = useDeferredValue(localFilter);
@@ -29,22 +31,27 @@ export function TableTopBar<TData>({
 
   // Call the parent callback when the deferred filter changes
   useEffect(() => {
+    if (hideSearch) return;
     if (onFilterChange) {
       onFilterChange(deferredFilter);
     } else {
       // Fallback to client-side filtering if no callback provided
       table.getColumn(filterKey)?.setFilterValue(deferredFilter);
     }
-  }, [deferredFilter, onFilterChange, table, filterKey]);
+  }, [deferredFilter, onFilterChange, table, filterKey, hideSearch]);
 
   return (
     <div className="flex flex-wrap justify-between items-center gap-2 pb-3">
-      <Input
-        placeholder="Search..."
-        value={localFilter}
-        onChange={(event) => setLocalFilter(event.target.value)}
-        className="max-w-sm"
-      />
+      {hideSearch ? (
+        <span />
+      ) : (
+        <Input
+          placeholder="Search..."
+          value={localFilter}
+          onChange={(event) => setLocalFilter(event.target.value)}
+          className="max-w-sm"
+        />
+      )}
       <div className="flex gap-2">
         {BarComponents}
 

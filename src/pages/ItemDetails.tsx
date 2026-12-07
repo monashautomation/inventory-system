@@ -95,6 +95,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
     await refetch();
     callback?.();
     void utils.item.list.invalidate();
+    void utils.item.browse.invalidate();
     void utils.itemRecord.getUserLoanedItems.invalidate();
   };
   const checkoutMut = trpc.item.checkoutCart.useMutation({

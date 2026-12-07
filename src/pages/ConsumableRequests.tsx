@@ -118,6 +118,7 @@ export default function ConsumableRequests() {
     void utils.consumableRequest.pendingCount.invalidate();
     void utils.consumable.list.invalidate();
     void utils.item.list.invalidate();
+    void utils.item.browse.invalidate();
   };
 
   const updateMut = trpc.consumableRequest.updateStatus.useMutation({

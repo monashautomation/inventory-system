@@ -1,13 +1,8 @@
-"use client";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { DataTable } from "@/components/data-table/data-table";
-import Loading from "@/components/misc/loading";
-import Items from "@/layouts/Items";
-import { useCart } from "@/contexts/cart-context";
-import { trpc } from "@/client/trpc";
+import { useParams } from "react-router-dom";
+import { keepPreviousData } from "@tanstack/react-query";
 import type { inferProcedureOutput } from "@trpc/server";
-import type { AppRouter } from "@/server/api/routers/_app";
 import { Dialog } from "@monashautomation/ui/dialog";
 import {
   AlertDialog,
@@ -19,204 +14,221 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@monashautomation/ui/alert-dialog";
-import { RequestConsumableDialog } from "@/components/request-consumable-dialog";
-import { TableActions } from "@/components/data-table/table-actions";
-import ErrorPage from "./Error";
-import { Route, Routes, useParams } from "react-router-dom";
-import LocationBreadcrumb from "@/components/Location";
-import ModifyItemSheet from "@/components/item-crud/ModifyItemSheet";
-import { keepPreviousData } from "@tanstack/react-query";
-import type { SortingState } from "@tanstack/react-table";
 import { authClient } from "@/auth/client";
+import { trpc } from "@/client/trpc";
+import type { AppRouter } from "@/server/api/routers/_app";
+import { useCart } from "@/contexts/cart-context";
+import { groupItems, type ItemGroup } from "@/lib/item-groups";
+import Items from "@/layouts/Items";
+import { DataTable } from "@/components/data-table/data-table";
+import { TableActions } from "@/components/data-table/table-actions";
+import { AddDialog } from "@/components/data-table/add-dialog";
+import { RequestConsumableDialog } from "@/components/request-consumable-dialog";
+import ModifyItemSheet from "@/components/item-crud/ModifyItemSheet";
+import { ItemBrowser, Pager } from "@/components/browse/item-browser";
+import { useBrowseView } from "@/hooks/use-browse-view";
+import { ItemCards } from "@/components/browse/item-cards";
+import { ItemList } from "@/components/browse/item-list";
+import { ItemPanel } from "@/components/browse/item-panel";
+import { SearchBox } from "@/components/browse/search-box";
 
-type GetItemsOutput = inferProcedureOutput<
-  AppRouter["item"]["list"]
+type BrowseItem = inferProcedureOutput<
+  AppRouter["item"]["browse"]
 >["items"][number];
 
 const Consumables = () => {
   const { itemInCart, getItem } = useCart();
   const { "*": locationPath } = useParams();
+  const locationId = locationPath?.split("/").filter(Boolean).pop() ?? null;
+
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
-  const locationId = locationPath?.split("/").pop();
+  const userId = session?.user.id;
+  const [view, setView] = useBrowseView(isAdmin);
 
-  // Manage pagination state
   const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(24);
   const [filter, setFilter] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<GetItemsOutput | null>(null);
+  const [openName, setOpenName] = useState<string | null>(null);
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<BrowseItem | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState<GetItemsOutput | null>(null);
+  const [itemToDelete, setItemToDelete] = useState<BrowseItem | null>(null);
 
-  const sortBy = (sorting[0]?.id ?? "name") as "name" | "serial" | "location";
-  const sortOrder: "asc" | "desc" = sorting[0]?.desc ? "desc" : "asc";
+  // A new place or search starts at the first page.
+  useEffect(() => setPageIndex(0), [locationId, filter]);
 
-  // Fetch paginated data
-  const { data, isLoading, error, refetch } = trpc.item.list.useQuery(
+  const { data, isLoading, error, refetch } = trpc.item.browse.useQuery(
     {
       consumable: true,
-      locationId: locationId === "" ? null : locationId,
+      locationId,
       filter: filter || undefined,
       page: pageIndex,
       pageSize,
-      sortBy,
-      sortOrder,
     },
-    {
-      placeholderData: keepPreviousData,
-      staleTime: 1000,
-    },
+    { placeholderData: keepPreviousData, staleTime: 1000 },
   );
 
-  const onRestock = async () => await refetch();
-
   const deleteMut = trpc.item.delete.useMutation({
-    onError: (error) => {
-      toast.error(`Failed to delete item: ${error.message}`);
-    },
+    onError: (e) => toast.error(`Failed to delete item: ${e.message}`),
     onSuccess: async () => {
-      toast.success("Item deleted successfully.");
+      toast.success("Item deleted.");
       await refetch();
     },
   });
 
-  // Reset pageIndex if it exceeds available pages
-  useEffect(() => {
-    if (data?.totalCount !== undefined && data.totalCount > 0) {
-      const maxPageIndex = Math.max(
-        0,
-        Math.ceil(data.totalCount / pageSize) - 1,
-      );
-      if (pageIndex > maxPageIndex) {
-        setPageIndex(maxPageIndex);
-      }
-    }
-  }, [data?.totalCount, pageIndex, pageSize]);
+  const items = data?.items ?? [];
+  const groups = groupItems(items, userId);
+  const openGroup = groups.find((g) => g.name === openName) ?? null;
+  const pageCount = data?.pageCount ?? 0;
 
-  // Handle add to cart action
-  const handleAddToCart = useCallback((item: GetItemsOutput) => {
+  // Consumables aren't borrowed: the button asks for more to be bought.
+  const handleRequest = useCallback((item: BrowseItem) => {
     setSelectedItem(item);
-    setIsDialogOpen(true);
+    setIsRequestOpen(true);
   }, []);
 
-  // Handle modify action
-  const handleModify = useCallback((item: GetItemsOutput) => {
+  const handleModify = useCallback((item: BrowseItem) => {
     setSelectedItem(item);
     setIsSheetOpen(true);
   }, []);
 
-  // Handle delete action
-  const handleDelete = useCallback((item: GetItemsOutput) => {
-    setItemToDelete(item);
-  }, []);
-
-  const handleFilterChange = useCallback((f: string) => {
-    setFilter(f);
-    setPageIndex(0);
-  }, []);
-
-  const handleSortingChange = useCallback((s: typeof sorting) => {
-    setSorting(s);
-    setPageIndex(0);
-  }, []);
+  const handleDelete = useCallback(
+    (item: BrowseItem) => setItemToDelete(item),
+    [],
+  );
 
   const getCartQuantity = useCallback(
     (id: string) => getItem(id)?.quantity ?? 0,
     [getItem],
   );
 
-  // Memoize columns to prevent re-creation on every render
   const columns = useMemo(
     () =>
       Items({
         consumable: true,
-        onAddToCart: handleAddToCart,
+        onAddToCart: handleRequest,
         onModify: handleModify,
         onDelete: handleDelete,
         itemInCart,
         getCartQuantity,
         isDeleting: deleteMut.isPending,
-        callback: onRestock,
+        callback: () => void refetch(),
         isAdmin,
-        currentUserId: session?.user.id,
+        currentUserId: userId,
+        disableFieldSorting: true,
       }),
     [
-      handleAddToCart,
+      handleRequest,
       handleModify,
       handleDelete,
       itemInCart,
       getCartQuantity,
       deleteMut.isPending,
+      refetch,
       isAdmin,
-      session?.user.id,
+      userId,
     ],
   );
 
-  if (isLoading && !data) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Routes>
-          <Route path="*" element={<LocationBreadcrumb />} />
-        </Routes>
-        <Loading />
-      </div>
-    );
-  }
+  const total = data?.totalCount ?? 0;
+  const resultText = filter
+    ? `${total} ${total === 1 ? "item matches" : "items match"}`
+    : data
+      ? `${total} ${total === 1 ? "item" : "items"}`
+      : undefined;
 
-  if (error) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Routes>
-          <Route path="*" element={<LocationBreadcrumb />} />
-        </Routes>
-        <ErrorPage message={error.message} />
-      </div>
-    );
-  }
+  const open = (group: ItemGroup<BrowseItem>) => setOpenName(group.name);
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Header Section */}
-      <div>
-        <h1 className="text-2xl font-bold text-left">Consumables</h1>
-        <p className="text-sm text-muted-foreground">
-          Track and manage your consumable inventory
-        </p>
-      </div>
-
-      <Routes>
-        <Route path="*" element={<LocationBreadcrumb />} />
-      </Routes>
-
-      <DataTable
-        columns={columns}
-        data={data?.items ?? []}
-        filterKey="name"
-        filterValue={filter}
-        onFilterChange={handleFilterChange}
-        onSortingChange={handleSortingChange}
-        BarComponents={(table) => (
-          <TableActions
-            table={table}
-            onRefetch={refetch}
-            defaultConsumable
-            isAdmin={isAdmin}
+    <>
+      <ItemBrowser
+        kind="consumables"
+        title="Consumables"
+        description="Stock the lab uses up, and asking for more"
+        headerAction={
+          isAdmin && view !== "table" ? <AddDialog defaultConsumable /> : null
+        }
+        locationId={locationId}
+        search={
+          <SearchBox
+            value={filter}
+            onChange={setFilter}
+            placeholder="Search name, tag, place"
+            resultText={resultText}
           />
+        }
+        view={view}
+        onViewChange={setView}
+        isAdmin={isAdmin}
+        isLoading={isLoading && !data}
+        error={error ? error.message : null}
+        isEmpty={!!data && items.length === 0}
+        hasQuery={!!filter}
+      >
+        {view === "table" ? (
+          <DataTable
+            columns={columns}
+            data={items}
+            filterKey="name"
+            hideSearch
+            BarComponents={(table) => (
+              <TableActions
+                table={table}
+                onRefetch={refetch}
+                defaultConsumable
+                isAdmin={isAdmin}
+              />
+            )}
+            pageIndex={pageIndex}
+            pageSize={pageSize}
+            onPageChange={setPageIndex}
+            onPageSizeChange={setPageSize}
+            totalCount={data?.totalCount}
+          />
+        ) : (
+          <>
+            {view === "cards" ? (
+              <ItemCards
+                groups={groups}
+                itemInCart={itemInCart}
+                onAddToCart={handleRequest}
+                onOpen={open}
+              />
+            ) : (
+              <ItemList
+                groups={groups}
+                itemInCart={itemInCart}
+                onAddToCart={handleRequest}
+                onOpen={open}
+              />
+            )}
+            <Pager
+              page={pageIndex}
+              pageCount={pageCount}
+              onPage={setPageIndex}
+            />
+          </>
         )}
-        pageIndex={pageIndex}
-        pageSize={pageSize}
-        onPageChange={setPageIndex}
-        onPageSizeChange={setPageSize}
-        totalCount={data?.totalCount}
+      </ItemBrowser>
+
+      <ItemPanel
+        group={openGroup}
+        onClose={() => setOpenName(null)}
+        itemInCart={itemInCart}
+        onAddToCart={handleRequest}
+        onModify={handleModify}
+        onDelete={handleDelete}
+        isAdmin={isAdmin}
+        isDeleting={deleteMut.isPending}
+        onChanged={() => void refetch()}
       />
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isRequestOpen} onOpenChange={setIsRequestOpen}>
         {selectedItem && (
           <RequestConsumableDialog
             item={selectedItem}
-            onClose={() => setIsDialogOpen(false)}
+            onClose={() => setIsRequestOpen(false)}
           />
         )}
       </Dialog>
@@ -232,16 +244,15 @@ const Consumables = () => {
 
       <AlertDialog
         open={!!itemToDelete}
-        onOpenChange={(open) => {
-          if (!open) setItemToDelete(null);
+        onOpenChange={(o) => {
+          if (!o) setItemToDelete(null);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete item?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {itemToDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete <strong>{itemToDelete?.name}</strong>
-              . This action cannot be undone.
+              This deletes it and its stock count. It can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -260,7 +271,7 @@ const Consumables = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };
 
