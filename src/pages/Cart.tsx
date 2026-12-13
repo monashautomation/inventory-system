@@ -15,7 +15,7 @@ import { Button } from "@monashautomation/ui/button";
 import { EmptyState } from "@monashautomation/ui/empty-state";
 import { QRScanner } from "@/components/ui/qr-scanner";
 import { ArrowLeft, ShoppingCart, Trash2 } from "lucide-react";
-import { formSchema, type CartForm } from "@/components/cart/cart-dialog";
+import { formSchema, type CartForm } from "@/components/cart/cart-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@monashautomation/ui/form";
@@ -92,7 +92,7 @@ export default function Cart() {
     }
 
     if ("ok" in data) {
-      toast.error(data.error || "That doesn't look like an item label.");
+      toast.error(data.error ?? "That doesn't look like an item label.");
       return;
     }
 

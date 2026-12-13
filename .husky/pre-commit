@@ -1,1 +1,21 @@
-bun run gitlint && bun run format && bun run test && FILES=$(git diff --cached --name-only --diff-filter=ACM); if [ -n \"$FILES\" ]; then git add $FILES; else echo 'No files to add'; fi
+#!/bin/sh
+# Lint and format only the TypeScript files in this commit, stage the fixes, then run
+# the tests. Nothing outside the commit is touched.
+set -eu
+
+# Staged (added, copied, modified, renamed) .ts/.tsx files under src, NUL-separated so
+# names with spaces survive.
+list_staged() {
+  git diff --cached --name-only --diff-filter=ACMR -z -- 'src/*.ts' 'src/*.tsx'
+}
+
+if [ -n "$(list_staged | tr -d '\0')" ]; then
+  list_staged | xargs -0 bunx eslint --fix
+  list_staged | xargs -0 bunx prettier --write --log-level warn
+  # Note: this stages the whole file, including any unstaged edits in it.
+  list_staged | xargs -0 git add --
+else
+  echo "pre-commit: no staged TypeScript files to lint or format"
+fi
+
+bun run test

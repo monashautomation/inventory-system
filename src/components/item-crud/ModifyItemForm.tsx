@@ -1,3 +1,4 @@
+import { TagChip } from "@/components/tag-chip";
 import type { AppRouter } from "@/server/api/routers/_app";
 import { updateItemInput } from "@/server/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,7 +26,6 @@ import { CircleQuestionMark, PlusIcon, X } from "lucide-react";
 import { Switch } from "@monashautomation/ui/switch";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Badge } from "@monashautomation/ui/badge";
 import { authClient } from "@/auth/client";
 import { Separator } from "@monashautomation/ui/separator";
 import SupplierManager from "./SupplierManager";
@@ -217,26 +217,18 @@ export default function ModifyItemForm({
           <div className="flex flex-wrap gap-2">
             {item &&
               tags?.map((tag) => (
-                <Badge
-                  key={item.id + tag.id}
-                  style={
-                    {
-                      "--color": tag.colour,
-                    } as React.CSSProperties
-                  }
-                  className="!bg-[#000000] text-white"
-                >
-                  {`${tag.name} ${tag.type}`}
+                <TagChip key={item.id + tag.id} tag={tag} showType>
                   <Button
                     variant="ghost"
                     type="button"
                     size="sm"
                     className="h-4 w-4 p-0 ml-1"
+                    aria-label={`Remove tag ${tag.name}`}
                     onClick={() => handleRemoveTag(tag)}
                   >
                     <X width={12} />
                   </Button>
-                </Badge>
+                </TagChip>
               ))}
           </div>
 

@@ -1,4 +1,8 @@
 import { router, userProcedure, adminProcedure } from "@/server/trpc";
+import {
+  visibleItemRecords,
+  withVisibleRecords,
+} from "@/server/lib/recordPrivacy";
 import { logger as rootLogger } from "@/server/lib/logger";
 
 const logger = rootLogger.child({ module: "router:item" });
@@ -58,8 +62,8 @@ export const itemRouter = router({
         id: z.uuid(),
       }),
     )
-    .query(async ({ input }) => {
-      return prisma.item.findUnique({
+    .query(async ({ input, ctx }) => {
+      const item = await prisma.item.findUnique({
         where: { id: input.id, deleted: false },
         include: {
           location: true,
@@ -75,6 +79,13 @@ export const itemRouter = router({
           },
         },
       });
+      // The full history is for admins; members see theirs and who has it now.
+      return item
+        ? {
+            ...item,
+            ItemRecords: visibleItemRecords(item.ItemRecords, ctx.user),
+          }
+        : null;
     }),
 
   getBySerial: userProcedure
@@ -224,7 +235,7 @@ export const itemRouter = router({
         sortOrder: z.enum(["asc", "desc"]).default("asc"),
       }),
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const {
         consumable,
         locationId,
@@ -304,7 +315,7 @@ export const itemRouter = router({
       ]);
 
       return {
-        items,
+        items: withVisibleRecords(items, ctx.user),
         totalCount,
         page,
         pageSize,
@@ -330,7 +341,7 @@ export const itemRouter = router({
         sortOrder: z.enum(["asc", "desc"]).default("asc"),
       }),
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const {
         consumable,
         locationId,
@@ -396,7 +407,7 @@ export const itemRouter = router({
           : [];
 
       return {
-        items,
+        items: withVisibleRecords(items, ctx.user),
         totalCount,
         page,
         pageSize,

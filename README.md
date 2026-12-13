@@ -353,7 +353,7 @@ The project uses:
 
 - **ESLint** for linting (configured in `eslint.config.js`)
 - **Prettier** for formatting
-- **Husky** for git hooks (pre-commit runs lint, format, and tests)
+- **Husky** for git hooks (pre-commit lints and formats only the staged files, re-stages them, then runs the tests)
 
 ### Testing
 

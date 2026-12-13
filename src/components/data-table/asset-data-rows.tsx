@@ -1,8 +1,8 @@
+import { TagChip } from "@/components/tag-chip";
 import { useState, useMemo } from "react";
 import { type Table, type Row, flexRender } from "@tanstack/react-table";
 import { TableCell, TableRow } from "@monashautomation/ui/table";
 import { Checkbox } from "@monashautomation/ui/checkbox";
-import { Badge } from "@monashautomation/ui/badge";
 import { Button } from "@monashautomation/ui/button";
 import {
   Sheet,
@@ -18,7 +18,6 @@ import { ItemRowActions } from "@/components/data-table/item-row-actions";
 import { getLoanState } from "@/lib/loan";
 import type { inferProcedureOutput } from "@trpc/server";
 import type { AppRouter } from "@/server/api/routers/_app";
-import type React from "react";
 import { Route, Routes } from "react-router-dom";
 import ItemDetails from "@/pages/ItemDetails";
 
@@ -122,16 +121,7 @@ function AssetChildRow({
       <TableCell className="pl-10">
         <div className="flex flex-col gap-1">
           {item.tags?.map(
-            (tag) =>
-              tag && (
-                <Badge
-                  key={tag.id}
-                  style={{ "--color": tag.colour } as React.CSSProperties}
-                  className="!bg-[#000000] text-white"
-                >
-                  {`${tag.name} ${tag.type}`}
-                </Badge>
-              ),
+            (tag) => tag && <TagChip key={tag.id} tag={tag} showType />,
           )}
         </div>
       </TableCell>
@@ -230,16 +220,7 @@ function GroupRow({
         <TableCell>
           <div className="flex flex-col gap-1">
             {mergedTags.map(
-              (tag) =>
-                tag && (
-                  <Badge
-                    key={tag.id}
-                    style={{ "--color": tag.colour } as React.CSSProperties}
-                    className="!bg-[#000000] text-white"
-                  >
-                    {`${tag.name} ${tag.type}`}
-                  </Badge>
-                ),
+              (tag) => tag && <TagChip key={tag.id} tag={tag} showType />,
             )}
           </div>
         </TableCell>

@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@monashautomation/ui/card";
-import { Badge } from "@monashautomation/ui/badge";
+import { TagChip } from "@/components/tag-chip";
 import { QRCodeCanvas } from "qrcode.react";
 import { trpc } from "@/client/trpc";
 import ErrorPage from "./Error";
@@ -288,7 +288,12 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
-  const recentRecords = allRecords.slice(0, 5);
+  // Members get their own records from the server (plus who has it now); the full
+  // history is for admins.
+  const historyRecords = isAdmin
+    ? allRecords
+    : allRecords.filter((r) => r.actionByUserId === session?.user.id);
+  const recentRecords = historyRecords.slice(0, 5);
 
   return (
     <div className="@container p-2 max-w-6xl mx-auto space-y-2">
@@ -452,7 +457,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
             </Section>
 
             {/* Recent history, with the full list one tap away */}
-            <Section title="History">
+            <Section title={isAdmin ? "History" : "Your history"}>
               {recentRecords.length ? (
                 <ul className="mt-2 divide-y divide-border text-sm">
                   {recentRecords.map((r) => (
@@ -477,12 +482,16 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                 </ul>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  {data.consumable
-                    ? "No one has taken any yet."
-                    : "No one has borrowed it yet."}
+                  {isAdmin
+                    ? data.consumable
+                      ? "No one has taken any yet."
+                      : "No one has borrowed it yet."
+                    : data.consumable
+                      ? "You haven't taken any."
+                      : "You haven't borrowed it."}
                 </p>
               )}
-              {allRecords.length > 0 ? (
+              {historyRecords.length > 0 ? (
                 <Button
                   variant="link"
                   size="sm"
@@ -490,8 +499,8 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                   asChild
                 >
                   <Link to={`/activity?item=${itemId}`}>
-                    {allRecords.length > recentRecords.length
-                      ? `See all ${allRecords.length} records`
+                    {historyRecords.length > recentRecords.length
+                      ? `See all ${historyRecords.length} records`
                       : "Open in Activity"}
                   </Link>
                 </Button>
@@ -502,11 +511,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
             <Section title="Tags">
               <div className="flex flex-wrap gap-2 mt-2">
                 {data?.tags.length ? (
-                  data.tags.map((tag, i) => (
-                    <Badge key={i} variant="outline">
-                      {tag.name}
-                    </Badge>
-                  ))
+                  data.tags.map((tag) => <TagChip key={tag.id} tag={tag} />)
                 ) : (
                   <span className="text-sm text-muted-foreground">
                     No tags.
