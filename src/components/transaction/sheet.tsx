@@ -10,7 +10,8 @@ import {
 import { Card, CardContent } from "@monashautomation/ui/card";
 import { Separator } from "@monashautomation/ui/separator";
 import { Button } from "@monashautomation/ui/button";
-import { MoveUpLeft, MoveUpRight, Flame } from "lucide-react";
+import { ExternalLink, MoveUpLeft, MoveUpRight, Flame } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
 
@@ -154,12 +155,28 @@ export default function TransactionDetailsSheet({
                         </div>
                         <div>
                           <p className="text-xs text-neutral-400 uppercase tracking-wide mb-1">
+                            Serial
+                          </p>
+                          <p className="font-mono">
+                            {selectedRow.item?.serial ?? "-"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-neutral-400 uppercase tracking-wide mb-1">
                             Location
                           </p>
                           <p className="">
                             {selectedRow.item?.location.name ?? "-"}
                           </p>
                         </div>
+                        {selectedRow.item?.id && (
+                          <Button variant="outline" size="sm" asChild>
+                            <Link to={`/item/${selectedRow.item.id}`}>
+                              <ExternalLink aria-hidden />
+                              Open item
+                            </Link>
+                          </Button>
+                        )}
                       </div>
                     </div>
                     <Separator />
@@ -207,8 +224,8 @@ export default function TransactionDetailsSheet({
                       <h3 className="text-sm font-medium text-neutral-50 mb-3">
                         Notes
                       </h3>
-                      <div className="p-3 bg-white rounded-md min-h-[120px]">
-                        <p className="text-background whitespace-pre-wrap">
+                      <div className="p-3 bg-muted rounded-md min-h-[120px]">
+                        <p className="text-foreground whitespace-pre-wrap">
                           {selectedRow.notes ?? "No notes provided"}
                         </p>
                       </div>

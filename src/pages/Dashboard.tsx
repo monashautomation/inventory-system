@@ -185,7 +185,12 @@ function MyLoansCard() {
               {loans.map((loan) => (
                 <TableRow key={loan.id}>
                   <TableCell className="font-medium">
-                    {loan.item.name}
+                    <Link
+                      to={`/item/${loan.itemId}`}
+                      className="hover:underline focus-visible:underline"
+                    >
+                      {loan.item.name}
+                    </Link>
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {loan.item.serial}

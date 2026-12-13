@@ -54,12 +54,12 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
   const isValidQuantity = quantity > 0 && !isNaN(quantity);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full flex-col items-center gap-3">
       <Select
         value={String(labelType)}
         onValueChange={(value) => setLabelType(Number(value) as LabelType)}
       >
-        <SelectTrigger className="w-[150px]">
+        <SelectTrigger className="w-full max-w-60">
           <SelectValue placeholder="Label type" />
         </SelectTrigger>
         <SelectContent>
@@ -70,7 +70,7 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
           ))}
         </SelectContent>
       </Select>
-      <div className="flex flex-row items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <NumberInput
           className="w-20"
           value={quantity}

@@ -1,4 +1,4 @@
-import { ShoppingCart, Toilet } from "lucide-react";
+import { PackageOpen, ShoppingCart } from "lucide-react";
 import { Button } from "@monashautomation/ui/button";
 import {
   Dialog,
@@ -130,9 +130,9 @@ export default function CartDialog() {
                 </div>
               ) : (
                 <div className="h-64 flex flex-col items-center justify-center gap-4">
-                  <Toilet size={128} className="opacity-10" />
-                  <p className="text-gray-500 font-semibold">
-                    No items in cart...
+                  <PackageOpen size={96} className="text-muted-foreground opacity-40" aria-hidden />
+                  <p className="font-semibold text-muted-foreground">
+                    Nothing to borrow yet. Add equipment from Assets.
                   </p>
                 </div>
               )}
