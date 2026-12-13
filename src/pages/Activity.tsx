@@ -255,9 +255,11 @@ function TransactionItem({
 
 function TransactionsTab() {
   const { data: session } = authClient.useSession();
+  const isAdmin = session?.user.role === "admin";
   const [params, setParams] = useSearchParams();
   const itemId = params.get("item");
-  const onlyMine = params.get("who") === "me";
+  // Members only ever get their own records (the server enforces it); admins choose.
+  const onlyMine = !isAdmin || params.get("who") === "me";
   const pageIndex = Math.max(0, Number(params.get("page") ?? 0) || 0);
   const [selectedRow, setSelectedRow] = useState<TransactionRow | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -307,29 +309,33 @@ function TransactionsTab() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div
-          role="group"
-          aria-label="Whose activity"
-          className="inline-flex rounded-lg border border-border bg-card p-1"
-        >
-          {[
-            { label: "Everyone", mine: false },
-            { label: "Just me", mine: true },
-          ].map((opt) => (
-            <Button
-              key={opt.label}
-              size="sm"
-              variant={onlyMine === opt.mine ? "secondary" : "ghost"}
-              aria-pressed={onlyMine === opt.mine}
-              onClick={() => update({ who: opt.mine ? "me" : null })}
-            >
-              {opt.label}
-            </Button>
-          ))}
-        </div>
+        {isAdmin ? (
+          <div
+            role="group"
+            aria-label="Whose activity"
+            className="inline-flex rounded-lg border border-border bg-card p-1"
+          >
+            {[
+              { label: "Everyone", mine: false },
+              { label: "Just me", mine: true },
+            ].map((opt) => (
+              <Button
+                key={opt.label}
+                size="sm"
+                variant={onlyMine === opt.mine ? "secondary" : "ghost"}
+                aria-pressed={onlyMine === opt.mine}
+                onClick={() => update({ who: opt.mine ? "me" : null })}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+        ) : null}
         {itemId ? (
           <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-            <span className="text-muted-foreground">History of</span>
+            <span className="text-muted-foreground">
+              {onlyMine ? "Your history with" : "History of"}
+            </span>
             {filterItem ? (
               <span className="min-w-0">
                 <ItemLink id={itemId} name={filterItem.name} />{" "}
@@ -385,7 +391,9 @@ function TransactionsTab() {
           }
           description={
             itemId
-              ? "This item hasn't been borrowed yet."
+              ? onlyMine
+                ? "You haven't borrowed this item."
+                : "This item hasn't been borrowed yet."
               : "Borrowing and returning equipment shows up here."
           }
           action={
@@ -581,7 +589,9 @@ export default function Activity() {
         <div>
           <h1 className="text-3xl font-bold">Activity</h1>
           <p className="text-muted-foreground">
-            Who borrowed, returned or took what, newest first.
+            {isAdmin
+              ? "Who borrowed, returned or took what, newest first."
+              : "What you've borrowed, returned or taken, newest first. Only you and the admins can see this."}
           </p>
         </div>
       </div>

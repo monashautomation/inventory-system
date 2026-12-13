@@ -1,3 +1,4 @@
+import { TagChip } from "@/components/tag-chip";
 import { Badge } from "@monashautomation/ui/badge";
 import { Button } from "@monashautomation/ui/button";
 import { PackagePlus, ShoppingCart } from "lucide-react";
@@ -73,9 +74,7 @@ export function TagChips({
   return (
     <span className="flex flex-wrap gap-1">
       {shown.map((tag) => (
-        <Badge key={tag.id} variant="outline" className="font-normal">
-          {tag.name}
-        </Badge>
+        <TagChip key={tag.id} tag={tag} />
       ))}
       {group.tags.length > max ? (
         <Badge variant="outline" className="font-normal">

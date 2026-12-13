@@ -7,6 +7,12 @@ import {
 } from "@/server/schema/itemRecord.schema";
 import { resolveAvatarUrl } from "@/server/lib/avatar";
 import { currentLoans } from "@/server/api/utils/itemRecord/currentLoans";
+import {
+  activityWhere,
+  isAdmin,
+  visibleItemRecords,
+} from "@/server/lib/recordPrivacy";
+import { TRPCError } from "@trpc/server";
 
 function resolveUser<T extends { id: string; image: string | null }>(
   user: T,
@@ -45,7 +51,7 @@ export const itemRecordRouter = router({
       },
     })
     .input(z.object({ id: z.uuid() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const record = await prisma.itemRecord.findUnique({
         where: { id: input.id },
         include: {
@@ -54,7 +60,15 @@ export const itemRecordRouter = router({
           item: { include: { location: true, consumable: true } },
         },
       });
-      return record ? resolveRecordUsers(record) : null;
+      if (!record) return null;
+      // Members may only open their own records.
+      if (!isAdmin(ctx.user) && record.actionByUserId !== ctx.user.id) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "No such record.",
+        });
+      }
+      return resolveRecordUsers(record);
     }),
 
   update: adminProcedure
@@ -86,7 +100,7 @@ export const itemRecordRouter = router({
         name: "itemRecord_list",
         enabled: true,
         description:
-          "List transaction records with pagination. Supports filtering by itemId and userId. Max page size is 100, starting from page 0.",
+          "List transaction records with pagination, newest first. Admins see everyone's records and can filter by itemId and userId; members only ever get their own records. Max page size is 100, starting from page 0.",
       },
     })
     .input(
@@ -97,14 +111,10 @@ export const itemRecordRouter = router({
         pageSize: z.number().min(1).max(100).default(10), // Add pageSize input
       }),
     )
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const { page, pageSize } = input;
-      // The filters were accepted but never applied, so "just me" and one item's
-      // history both came back as everything.
-      const where = {
-        ...(input.itemId ? { itemId: input.itemId } : {}),
-        ...(input.userId ? { actionByUserId: input.userId } : {}),
-      };
+      // Admins see everyone; members only ever see their own records, whatever they ask.
+      const where = activityWhere(ctx.user, input);
       const [rawTransactions, totalCount] = await Promise.all([
         prisma.itemRecord.findMany({
           where,
@@ -134,16 +144,16 @@ export const itemRecordRouter = router({
         name: "itemRecord_getAuditTrail",
         enabled: true,
         description:
-          "Get the full audit trail (all transaction records) for a specific item by its ID",
+          "Get the transaction records for a specific item by its ID. Admins get the full trail; members get their own records and the current holder.",
       },
     })
     .input(z.object({ itemId: z.uuid() }))
-    .query(async ({ input }) => {
-      return prisma.itemRecord.findMany({
+    .query(async ({ input, ctx }) => {
+      const records = await prisma.itemRecord.findMany({
         where: { itemId: input.itemId },
         include: { actionBy: true },
-        // orderBy: { createdAt: "desc" },
       });
+      return visibleItemRecords(records, ctx.user);
     }),
 
   getUserLoanedItems: userProcedure

@@ -2,6 +2,7 @@ import { router, userProcedure } from "@/server/trpc";
 import { prisma } from "@/server/lib/prisma";
 import { z } from "zod";
 import { buildQrUrl, getQrBaseUrl } from "@/server/lib/qrUrl";
+import { visibleItemRecords } from "@/server/lib/recordPrivacy";
 import { logger as rootLogger } from "@/server/lib/logger";
 
 const logger = rootLogger.child({ module: "router:qr" });
@@ -50,7 +51,7 @@ export const qrRouter = router({
       },
     })
     .input(z.object({ url: z.string() }))
-    .query(async ({ input }) => {
+    .query(async ({ input, ctx }) => {
       const arr = input.url.split("/");
       const item = await prisma.item.findUnique({
         where: { id: arr[arr.length - 1] },
@@ -63,7 +64,10 @@ export const qrRouter = router({
       });
       if (item) {
         logger.debug({ itemId: item.id }, "Item found");
-        return item;
+        return {
+          ...item,
+          ItemRecords: visibleItemRecords(item.ItemRecords, ctx.user),
+        };
       } else
         return {
           ok: false as const,

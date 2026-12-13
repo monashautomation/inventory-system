@@ -1,3 +1,4 @@
+import { TagChip } from "@/components/tag-chip";
 import {
   Sheet,
   SheetContent,
@@ -17,11 +18,9 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
-import { Badge } from "@monashautomation/ui/badge";
 import { ItemStatusBadge } from "@/components/data-table/item-status-badge";
 import { ItemRowActions } from "@/components/data-table/item-row-actions";
 import { getLoanState } from "@/lib/loan";
-import type React from "react";
 import { Route, Routes } from "react-router-dom";
 import ItemDetails from "@/pages/ItemDetails";
 
@@ -149,17 +148,7 @@ function Items({
             {row.original?.tags?.map(
               (tag) =>
                 tag && (
-                  <Badge
-                    key={row.original?.id + tag.id}
-                    style={
-                      {
-                        "--color": tag.colour,
-                      } as React.CSSProperties
-                    }
-                    className="!bg-[#000000] text-white"
-                  >
-                    {`${tag.name} ${tag.type}`}
-                  </Badge>
+                  <TagChip key={row.original?.id + tag.id} tag={tag} showType />
                 ),
             )}
           </div>

@@ -4,7 +4,7 @@ import { Button } from "@monashautomation/ui/button";
 import { NumberInput } from "@monashautomation/ui/number-input";
 import { FormControl, FormField, FormItem } from "@monashautomation/ui/form";
 import type { ControllerRenderProps, UseFormReturn } from "react-hook-form";
-import type { CartForm } from "@/components/cart/cart-dialog";
+import type { CartForm } from "@/components/cart/cart-form";
 import { ImageZoom } from "../ui/image-zoom";
 import React, { useCallback, useState } from "react";
 import { Skeleton } from "@monashautomation/ui/skeleton";
