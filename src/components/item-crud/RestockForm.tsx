@@ -11,7 +11,7 @@ import {
   FormItem,
   FormLabel,
 } from "@monashautomation/ui/form";
-import { NumberInput } from "../inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { Button } from "@monashautomation/ui/button";
 import { Plus } from "lucide-react";
 import { trpc } from "@/client/trpc";
@@ -74,7 +74,7 @@ export default function RestockForm({ item, callback }: RestockFormProps) {
                   min={1}
                   value={field.value}
                   onValueChange={field.onChange}
-                  className="w-full"
+                  groupClassName="max-w-none"
                 />
               </FormControl>
               <FormDescription>

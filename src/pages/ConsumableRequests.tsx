@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@monashautomation/ui/dialog";
-import { NumberInput } from "@/components/inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { Textarea } from "@monashautomation/ui/textarea";
 import {
   Table,
@@ -339,7 +339,6 @@ export default function ConsumableRequests() {
               max={100000}
               value={fulfilled}
               onValueChange={(n) => setFulfilled(n ?? 1)}
-              className=""
             />
             {receiveTarget && fulfilled !== receiveTarget.quantity && (
               <p className="text-xs text-warning">

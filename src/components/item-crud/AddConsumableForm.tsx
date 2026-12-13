@@ -11,7 +11,7 @@ import { Input } from "@monashautomation/ui/input";
 import { Button } from "@monashautomation/ui/button";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { NumberInput } from "../inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { useCallback } from "react";
 import { CascadingLocation } from "./CascadingLocation";
 import { createItemInput } from "@/server/schema";
@@ -102,8 +102,6 @@ export function AddConsumableForm({ createItem }: AddConsumableFormProps) {
                         shouldDirty: true,
                       });
                     }}
-                    thousandSeparator=","
-                    className=""
                   />
                 </FormControl>
                 <FormMessage />
@@ -122,8 +120,6 @@ export function AddConsumableForm({ createItem }: AddConsumableFormProps) {
                     min={1}
                     value={field.value}
                     onValueChange={field.onChange}
-                    thousandSeparator=","
-                    className=""
                   />
                 </FormControl>
                 <FormMessage />

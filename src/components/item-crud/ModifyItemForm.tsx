@@ -14,7 +14,7 @@ import {
 import { Input } from "@monashautomation/ui/input";
 import { CascadingLocation } from "./CascadingLocation";
 import { useCallback, useEffect, useState } from "react";
-import { NumberInput } from "../inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { Button } from "@monashautomation/ui/button";
 import {
   HoverCard,
@@ -287,8 +287,6 @@ export default function ModifyItemForm({
                     min={1}
                     value={field.value}
                     onValueChange={field.onChange}
-                    thousandSeparator=","
-                    className=""
                   />
                 </FormControl>
               </FormItem>
@@ -310,7 +308,6 @@ export default function ModifyItemForm({
                       min={1}
                       value={restockQty}
                       onValueChange={(val) => setRestockQty(val ?? 1)}
-                      className=""
                     />
                   </FormItem>
                   <Button

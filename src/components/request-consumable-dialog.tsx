@@ -13,7 +13,7 @@ import { Input } from "@monashautomation/ui/input";
 import { Label } from "@monashautomation/ui/label";
 import { Textarea } from "@monashautomation/ui/textarea";
 import { useMemo, useState } from "react";
-import { NumberInput } from "./inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
 import { ExternalLink, Star } from "lucide-react";
@@ -154,8 +154,6 @@ export function RequestConsumableDialog({
             max={100000}
             value={quantity}
             onValueChange={(n) => setQuantity(n ?? 1)}
-            thousandSeparator=","
-            className=""
           />
         </div>
 
