@@ -1,7 +1,7 @@
 import { useCart, type CartItem } from "@/contexts/cart-context";
 import { Trash2 } from "lucide-react";
 import { Button } from "@monashautomation/ui/button";
-import { NumberInput } from "@/components/inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { FormControl, FormField, FormItem } from "@monashautomation/ui/form";
 import type { ControllerRenderProps, UseFormReturn } from "react-hook-form";
 import type { CartForm } from "@/components/cart/cart-form";
@@ -102,8 +102,6 @@ export const CartDialogItem = React.memo(
                       value={item.quantity}
                       onValueChange={handleChangeQuantity(field)}
                       placeholder="Qty"
-                      thousandSeparator=","
-                      className="w-30"
                     />
                   </FormControl>
                 </FormItem>

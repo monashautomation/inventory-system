@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@monashautomation/ui/button";
-import { NumberInput } from "./inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { Printer } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
@@ -79,7 +79,6 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
       </Select>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <NumberInput
-          className="w-24"
           aria-label="Number of labels"
           value={quantity}
           min={1}

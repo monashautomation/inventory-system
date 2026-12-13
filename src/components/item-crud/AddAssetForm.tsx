@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@monashautomation/ui/form";
 import { Input } from "@monashautomation/ui/input";
-import { NumberInput } from "../inputs/numeric-input";
+import { NumberInput } from "@monashautomation/ui/number-input";
 import { useCallback, useState } from "react";
 import { CascadingLocation } from "./CascadingLocation";
 import { createItemInput } from "@/server/schema";
@@ -97,8 +97,6 @@ export function AddAssetForm({
                   min={1}
                   value={field.value}
                   onValueChange={field.onChange}
-                  thousandSeparator=","
-                  className=""
                 />
               </FormControl>
               <FormMessage />
@@ -118,7 +116,6 @@ export function AddAssetForm({
                 setQuantity(next);
                 onQuantityChange?.(next);
               }}
-              className=""
             />
           </FormControl>
           <p className="text-xs text-muted-foreground">
