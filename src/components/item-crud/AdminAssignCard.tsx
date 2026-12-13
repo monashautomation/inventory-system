@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 import { Button } from "@monashautomation/ui/button";
 import {
   Select,
@@ -24,12 +30,15 @@ export function AdminAssignCard({ itemId, onSuccess }: AdminAssignCardProps) {
 
   const assignMut = trpc.item.adminCheckoutCart.useMutation({
     onSuccess: () => {
-      toast.success("Item assigned successfully");
+      const name = users?.find((u) => u.id === selectedUserId)?.name;
+      toast.success(name ? `Lent to ${name}.` : "Lent.", {
+        description: "It now shows in their My loans.",
+      });
       setSelectedUserId("");
       onSuccess?.();
     },
     onError: (error) => {
-      toast.error(`Failed to assign item: ${error.message}`);
+      toast.error("Could not lend this item.", { description: error.message });
     },
   });
 
@@ -44,7 +53,10 @@ export function AdminAssignCard({ itemId, onSuccess }: AdminAssignCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Assign to User</CardTitle>
+        <CardTitle className="text-base">Lend to a member</CardTitle>
+        <CardDescription>
+          Borrow it on someone's behalf, e.g. when they collect it in person.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Select
@@ -52,8 +64,12 @@ export function AdminAssignCard({ itemId, onSuccess }: AdminAssignCardProps) {
           onValueChange={setSelectedUserId}
           disabled={usersLoading}
         >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select a user..." />
+          <SelectTrigger className="w-full" aria-label="Member">
+            <SelectValue
+              placeholder={
+                usersLoading ? "Loading members…" : "Choose a member"
+              }
+            />
           </SelectTrigger>
           <SelectContent>
             {users
@@ -78,7 +94,7 @@ export function AdminAssignCard({ itemId, onSuccess }: AdminAssignCardProps) {
           onClick={handleAssign}
         >
           <UserCheck className="h-4 w-4" />
-          Assign Item
+          {assignMut.isPending ? "Lending…" : "Lend item"}
         </Button>
       </CardContent>
     </Card>

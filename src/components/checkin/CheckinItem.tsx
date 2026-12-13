@@ -1,167 +1,87 @@
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Skeleton } from "@monashautomation/ui/skeleton";
-import { ImageZoom } from "@/components/ui/image-zoom";
+import { MapPin, Package } from "lucide-react";
 import { Checkbox } from "@monashautomation/ui/checkbox";
-import type { UseFormReturn } from "react-hook-form";
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@monashautomation/ui/form";
-import { NumberInput } from "../inputs/numeric-input";
-import { Package } from "lucide-react";
-import { Badge } from "@monashautomation/ui/badge";
+import { ItemLink } from "@/components/item-link";
+import { formatDate, formatDaysAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-type GetItemRecordType = inferProcedureOutput<AppRouter["itemRecord"]["get"]>;
+type GetItemRecordType = NonNullable<
+  inferProcedureOutput<AppRouter["itemRecord"]["get"]>
+>;
 
 interface CheckinItemProps {
   record: GetItemRecordType & { loanedQty: number };
-  form: UseFormReturn<
-    {
-      items: {
-        itemId: string;
-        quantity: number;
-      }[];
-    },
-    any,
-    {
-      items: {
-        itemId: string;
-        quantity: number;
-      }[];
-    }
-  >;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
 }
 
-export default function CheckinItem({ record, form }: CheckinItemProps) {
-  const [imageSrc, setImageSrc] = useState(
-    record?.item.image ? `/api/items/${record.itemId}/image` : "",
-  );
-  const [isImgLoading, setIsImgLoading] = useState(true);
+/** One thing you have: what, which unit, since when, and where it goes back. */
+export default function CheckinItem({
+  record,
+  checked,
+  onCheckedChange,
+}: CheckinItemProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const checkboxId = `return-${record.itemId}`;
+  const showImage = !!record.item.image && !imageFailed;
 
   return (
-    <FormField
-      key={record?.id}
-      control={form.control}
-      name="items"
-      render={({ field }) => {
-        const currentRecord = field.value.find(
-          (formRecord) => formRecord.itemId === record.itemId,
-        );
-        const isChecked = !!currentRecord;
+    <li
+      className={cn(
+        "flex items-start gap-3 rounded-lg border bg-card p-3 sm:items-center sm:gap-4 sm:p-4",
+        checked ? "border-primary ring-2 ring-primary/20" : "border-border",
+      )}
+    >
+      <Checkbox
+        id={checkboxId}
+        checked={checked}
+        onCheckedChange={(value) => onCheckedChange(value === true)}
+        aria-label={`Return ${record.item.name} (${record.item.serial})`}
+        className="mt-1 size-5 sm:mt-0"
+      />
 
-        return (
-          <FormItem>
-            <div
-              className={`group relative overflow-hidden rounded-lg border bg-card transition-all hover:shadow-md ${
-                isChecked
-                  ? "border-primary ring-2 ring-primary/20"
-                  : "border-border"
-              }`}
-            >
-              <div className="flex items-center gap-4 p-4">
-                {/* Checkbox */}
-                <FormControl>
-                  <Checkbox
-                    checked={isChecked}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        field.onChange([
-                          ...field.value,
-                          { itemId: record.itemId, quantity: 1 },
-                        ]);
-                      } else {
-                        field.onChange(
-                          field.value.filter(
-                            (value) => value.itemId !== record.itemId,
-                          ),
-                        );
-                      }
-                    }}
-                    className="h-5 w-5"
-                  />
-                </FormControl>
+      <div className="relative hidden size-14 shrink-0 overflow-hidden rounded-md border bg-muted sm:block">
+        {showImage ? (
+          <img
+            loading="lazy"
+            src={`/api/items/${record.itemId}/image`}
+            alt=""
+            width={56}
+            height={56}
+            className="size-full object-cover"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <Package className="size-6" aria-hidden />
+          </div>
+        )}
+      </div>
 
-                {/* Image */}
-                <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border bg-muted">
-                  {record?.item.image ? (
-                    <>
-                      {isImgLoading && (
-                        <Skeleton className="absolute inset-0" />
-                      )}
-                      <ImageZoom>
-                        <img
-                          loading="lazy"
-                          src={imageSrc}
-                          alt={`${record.item.name} preview`}
-                          className={`h-full w-full object-cover transition-opacity ${
-                            isImgLoading ? "opacity-0" : "opacity-100"
-                          }`}
-                          onLoad={() => setIsImgLoading(false)}
-                          onError={() => {
-                            setImageSrc("");
-                            setIsImgLoading(false);
-                          }}
-                        />
-                      </ImageZoom>
-                    </>
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                      <Package className="h-6 w-6" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Item Details */}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <h3 className="truncate font-semibold text-foreground">
-                    <Link
-                      to={`/item/${record.itemId}`}
-                      className="hover:underline focus-visible:underline"
-                    >
-                      {record?.item.name}
-                    </Link>
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Serial: {record?.item.serial}
-                  </p>
-                  <Badge variant="secondary" className="w-fit text-xs">
-                    Loaned: {record?.loanedQty}
-                  </Badge>
-                </div>
-
-                {/* Quantity Input */}
-                {isChecked && (
-                  <div className="flex flex-col items-end gap-2">
-                    <FormLabel className="text-xs font-medium text-muted-foreground">
-                      Return Qty
-                    </FormLabel>
-                    <NumberInput
-                      min={1}
-                      max={record.loanedQty}
-                      value={currentRecord?.quantity ?? 1}
-                      onValueChange={(value) => {
-                        const updatedItems = field.value.map((item) =>
-                          item.itemId === record.itemId
-                            ? { ...item, quantity: Number(value) || 1 }
-                            : item,
-                        );
-                        field.onChange(updatedItems);
-                      }}
-                      thousandSeparator=","
-                      className="w-30"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </FormItem>
-        );
-      }}
-    />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="min-w-0 break-words">
+          <ItemLink id={record.itemId} name={record.item.name} />
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-mono">{record.item.serial}</span>
+          {" · "}
+          <span title={formatDate(record.createdAt)}>
+            Borrowed {formatDaysAgo(record.createdAt)}
+          </span>
+          {record.performedBy ? ` · lent by ${record.performedBy.name}` : null}
+        </p>
+        <p className="flex items-start gap-1 text-sm text-muted-foreground">
+          <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0 break-words">
+            Goes back to {record.item.location?.name ?? "its usual place"}
+          </span>
+        </p>
+        {record.notes ? (
+          <p className="text-sm break-words">Note: {record.notes}</p>
+        ) : null}
+      </div>
+    </li>
   );
 }

@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
+import { RequestStatus } from "@/components/request-status";
+import { REQUEST_STATUS } from "@/lib/request-status";
+import { ItemLink } from "@/components/item-link";
 import { trpc } from "@/client/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Button } from "@monashautomation/ui/button";
-import { Badge } from "@monashautomation/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
 import {
   Table,
@@ -26,7 +28,6 @@ import { ExternalLink, PackageOpen, XCircle } from "lucide-react";
 import Loading from "@/components/misc/loading";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { RequestStatusType } from "@/server/schema/consumableRequest.schema";
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
 
@@ -42,33 +43,6 @@ const ALL_STATUSES = [
   "CANCELLED",
 ] as const;
 type TabValue = (typeof ALL_STATUSES)[number];
-
-const statusVariant: Record<
-  RequestStatusType,
-  { label: string; className: string }
-> = {
-  PENDING: {
-    label: "Pending",
-    className: "bg-amber-500/15 text-amber-700 dark:text-amber-200",
-  },
-  ORDERED: {
-    label: "Ordered",
-    className: "bg-blue-500/15 text-blue-700 dark:text-blue-200",
-  },
-  RECEIVED: {
-    label: "Received",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    className: "bg-muted text-muted-foreground",
-  },
-};
-
-function StatusBadge({ status }: { status: RequestStatusType }) {
-  const v = statusVariant[status];
-  return <Badge className={v.className}>{v.label}</Badge>;
-}
 
 export default function MyRequests() {
   const [searchParams] = useSearchParams();
@@ -118,7 +92,7 @@ export default function MyRequests() {
   return (
     <div className="container mx-auto py-3 p-6 md:p-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">My Requests</h1>
+        <h1 className="text-3xl font-bold">My requests</h1>
         <p className="text-muted-foreground">
           Track consumable requests you have submitted.
         </p>
@@ -135,7 +109,7 @@ export default function MyRequests() {
         <TabsList>
           {ALL_STATUSES.map((s) => (
             <TabsTrigger key={s} value={s}>
-              {s === "ALL" ? "All" : statusVariant[s].label}
+              {s === "ALL" ? "All" : REQUEST_STATUS[s].label}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -198,7 +172,14 @@ export default function MyRequests() {
                     )}
                   >
                     <TableCell className="font-medium">
-                      {r.consumable.item?.name ?? "Unknown"}
+                      {r.consumable.item ? (
+                        <ItemLink
+                          id={r.consumable.item.id}
+                          name={r.consumable.item.name}
+                        />
+                      ) : (
+                        "Removed item"
+                      )}
                     </TableCell>
                     <TableCell>
                       {r.fulfilledQty != null && r.fulfilledQty !== r.quantity
@@ -222,7 +203,7 @@ export default function MyRequests() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={r.status} />
+                      <RequestStatus status={r.status} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {ageDays === 0 ? "today" : `${ageDays}d ago`}

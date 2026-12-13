@@ -1,21 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { type ColumnDef } from "@tanstack/react-table";
 import { trpc } from "@/client/trpc";
 import type { inferProcedureOutput } from "@trpc/server";
 import type { AppRouter } from "@/server/api/routers/_app";
 import Loading from "@/components/misc/loading";
 import { UserAvatar } from "@/components/user/UserAvatar";
-import { DataTable } from "@/components/data-table/data-table";
-import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { MoveUpLeft, MoveUpRight, Flame, ScrollText } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  ScrollText,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { EmptyState } from "@monashautomation/ui/empty-state";
+import { Skeleton } from "@monashautomation/ui/skeleton";
+import {
+  StatusBadge,
+  type StatusTone,
+} from "@monashautomation/ui/status-badge";
+import { ItemLink } from "@/components/item-link";
+import {
+  formatDate,
+  formatDateTime,
+  MOVEMENT_LABEL,
+  MOVEMENT_TONE,
+  movementKind,
+  plural,
+} from "@/lib/format";
 import TransactionDetailsSheet from "@/components/transaction/sheet";
 import ErrorPage from "./Error";
 import { keepPreviousData } from "@tanstack/react-query";
 import { authClient } from "@/auth/client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
-import { Badge } from "@monashautomation/ui/badge";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@monashautomation/ui/tabs";
 import { Button } from "@monashautomation/ui/button";
 import { Label } from "@monashautomation/ui/label";
 import {
@@ -46,24 +68,12 @@ type AuditRow = inferProcedureOutput<
 
 const ACTION_LABELS: Record<
   AuditActionType,
-  { label: string; className: string }
+  { label: string; tone: StatusTone }
 > = {
-  REQUEST_CREATED: {
-    label: "Created",
-    className: "bg-blue-500/15 text-blue-700 dark:text-blue-200",
-  },
-  REQUEST_STATUS_CHANGED: {
-    label: "Status changed",
-    className: "bg-muted text-muted-foreground",
-  },
-  REQUEST_CANCELLED: {
-    label: "Cancelled",
-    className: "bg-destructive/15 text-destructive",
-  },
-  REQUEST_RECEIVED: {
-    label: "Received",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
-  },
+  REQUEST_CREATED: { label: "Request made", tone: "info" },
+  REQUEST_STATUS_CHANGED: { label: "Status changed", tone: "neutral" },
+  REQUEST_CANCELLED: { label: "Request cancelled", tone: "neutral" },
+  REQUEST_RECEIVED: { label: "Stock received", tone: "success" },
 };
 
 const ALL_ACTIONS: AuditActionType[] = [
@@ -92,7 +102,7 @@ function DiffCell({ before, after }: { before: unknown; after: unknown }) {
   return (
     <div className="flex gap-3 text-xs">
       {before != null && (
-        <div className="rounded bg-destructive/5 px-1.5 py-1 min-w-[80px]">
+        <div className="rounded bg-danger-bg px-1.5 py-1 min-w-[80px]">
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-0.5">
             before
           </span>
@@ -100,7 +110,7 @@ function DiffCell({ before, after }: { before: unknown; after: unknown }) {
         </div>
       )}
       {after != null && (
-        <div className="rounded bg-emerald-500/5 px-1.5 py-1 min-w-[80px]">
+        <div className="rounded bg-success-bg px-1.5 py-1 min-w-[80px]">
           <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-0.5">
             after
           </span>
@@ -114,14 +124,14 @@ function DiffCell({ before, after }: { before: unknown; after: unknown }) {
 function AuditExpandableRow({ row }: { row: AuditRow }) {
   const [expanded, setExpanded] = useState(false);
   const ts = new Date(row.createdAt);
-  const dateStr = ts.toLocaleDateString();
-  const timeStr = ts.toLocaleTimeString([], {
-    hour: "2-digit",
+  const dateStr = formatDate(ts);
+  const timeStr = ts.toLocaleTimeString("en-AU", {
+    hour: "numeric",
     minute: "2-digit",
   });
   const actionMeta = ACTION_LABELS[row.action as AuditActionType] ?? {
     label: row.action,
-    className: "bg-muted text-muted-foreground",
+    tone: "neutral" as const,
   };
 
   return (
@@ -154,9 +164,7 @@ function AuditExpandableRow({ row }: { row: AuditRow }) {
           </div>
         </TableCell>
         <TableCell>
-          <Badge className={cn("text-xs", actionMeta.className)}>
-            {actionMeta.label}
-          </Badge>
+          <StatusBadge tone={actionMeta.tone}>{actionMeta.label}</StatusBadge>
         </TableCell>
         <TableCell className="font-mono text-xs text-muted-foreground">
           {row.entityType}/{row.entityId.slice(0, 8)}…
@@ -184,229 +192,260 @@ function AuditExpandableRow({ row }: { row: AuditRow }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
+/** One movement as a row: when, what happened, which unit, who. */
+function TransactionItem({
+  row,
+  onOpen,
+}: {
+  row: TransactionRow;
+  onOpen: (row: TransactionRow) => void;
+}) {
+  const kind = movementKind(row);
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1 p-3 sm:grid-cols-[9.5rem_6.5rem_minmax(0,1fr)_minmax(0,14rem)_auto] sm:items-center">
+      <span className="order-2 col-span-2 text-sm text-muted-foreground sm:order-none sm:col-span-1">
+        {formatDateTime(row.createdAt)}
+      </span>
+      <span className="order-1 col-span-2 flex flex-wrap items-center gap-2 sm:order-none sm:col-span-1">
+        <StatusBadge tone={MOVEMENT_TONE[kind]}>
+          {MOVEMENT_LABEL[kind]}
+          {kind === "taken" ? ` ${row.quantity}` : null}
+        </StatusBadge>
+      </span>
+      <span className="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1">
+        <ItemLink
+          id={row.item.id}
+          name={row.item.name}
+          className="block truncate"
+        />
+        <span className="block truncate font-mono text-xs text-muted-foreground">
+          {row.item.serial}
+        </span>
+      </span>
+      <span className="order-4 flex min-w-0 items-center gap-2 sm:order-none">
+        <UserAvatar
+          name={row.actionBy.name}
+          image={row.actionBy.image}
+          size="sm"
+        />
+        <span className="min-w-0">
+          <span className="block truncate text-sm">{row.actionBy.name}</span>
+          {row.performedBy ? (
+            <span className="block truncate text-xs text-muted-foreground">
+              by {row.performedBy.name}
+            </span>
+          ) : null}
+        </span>
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="order-5 justify-self-end sm:order-none"
+        onClick={() => onOpen(row)}
+        aria-label={`Details of ${MOVEMENT_LABEL[kind].toLowerCase()} ${row.item.name} (${row.item.serial})`}
+      >
+        Details
+        <ChevronRight aria-hidden />
+      </Button>
+    </li>
+  );
+}
+
 function TransactionsTab() {
+  const { data: session } = authClient.useSession();
+  const [params, setParams] = useSearchParams();
+  const itemId = params.get("item");
+  const onlyMine = params.get("who") === "me";
+  const pageIndex = Math.max(0, Number(params.get("page") ?? 0) || 0);
   const [selectedRow, setSelectedRow] = useState<TransactionRow | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(10);
+
+  const update = (changes: Record<string, string | null>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(changes)) {
+          if (value === null) next.delete(key);
+          else next.set(key, value);
+        }
+        if (!("page" in changes)) next.delete("page");
+        return next;
+      },
+      { replace: true },
+    );
 
   const openRow = (row: TransactionRow) => {
     setSelectedRow(row);
     setIsSidebarOpen(true);
   };
 
-  const { data, isLoading, error } = trpc.itemRecord.list.useQuery(
-    { page: pageIndex, pageSize },
-    { placeholderData: keepPreviousData, staleTime: 1000 },
+  const userId = onlyMine ? session?.user.id : undefined;
+  const { data, isLoading, isFetching, error, refetch } =
+    trpc.itemRecord.list.useQuery(
+      {
+        page: pageIndex,
+        pageSize: PAGE_SIZE,
+        itemId: itemId ?? undefined,
+        userId,
+      },
+      {
+        placeholderData: keepPreviousData,
+        staleTime: 1000,
+        enabled: !onlyMine || !!session,
+      },
+    );
+  const { data: filterItem } = trpc.item.get.useQuery(
+    { id: itemId ?? "" },
+    { enabled: !!itemId },
   );
 
-  const columns: ColumnDef<TransactionRow, unknown>[] = [
-    {
-      accessorKey: "createdAt",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Date & Time" />
-      ),
-      cell: ({ row }) => {
-        if (!row.original?.createdAt)
-          return <div className="flex justify-center">-</div>;
-        const date = new Date(row.original.createdAt);
-        const formattedShort = date.toLocaleDateString("en-US", {
-          weekday: "short",
-          month: "short",
-          year: "numeric",
-        });
-        const formattedFull = date.toLocaleString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-          hour: "numeric",
-          minute: "numeric",
-          second: "numeric",
-          hour12: true,
-        });
-        return (
-          <div
-            className="relative group cursor-pointer hover:underline hover:text-primary-900 transition p-2 rounded"
-            onClick={() => openRow(row.original)}
-          >
-            <span className="text-sm text-neutral-400">{formattedShort}</span>
-            <div className="absolute z-10 invisible group-hover:visible bg-neutral-800 text-white text-xs rounded py-1 px-2 -mt-8">
-              {formattedFull}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "status",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
-      ),
-      cell: ({ row }) => {
-        const { loaned } = row.original ?? {};
-        const isConsumable = row.original?.item?.consumable != null;
-        const isConsumed = !loaned && isConsumable;
-        const label = loaned ? "Loaned" : isConsumed ? "Consumed" : "Returned";
-        const color = loaned
-          ? "text-red-500"
-          : isConsumed
-            ? "text-orange-400"
-            : "text-green-400";
-        const Icon = loaned ? MoveUpLeft : isConsumed ? Flame : MoveUpRight;
-        return (
-          <span
-            onClick={() => openRow(row.original)}
-            className={`flex flex-row gap-2 ${color} cursor-pointer hover:underline transition p-2 rounded`}
-          >
-            <Icon size={18} />
-            {label}
-          </span>
-        );
-      },
-    },
-    {
-      accessorKey: "item",
-      accessorFn: (row) => row?.item.name,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Item" />
-      ),
-      cell: ({ row }) => (
-        <span
-          onClick={() => openRow(row.original)}
-          className="font-medium text-primary-700 cursor-pointer hover:underline transition p-2 rounded"
-        >
-          {row.getValue("item")}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "serial",
-      accessorFn: (row) => row?.item.serial,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Serial" />
-      ),
-      cell: ({ row }) => (
-        <span
-          onClick={() => openRow(row.original)}
-          className="font-mono text-xs text-muted-foreground cursor-pointer hover:underline transition p-2 rounded"
-        >
-          {row.original?.item.serial ?? "-"}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "name",
-      accessorFn: (row) => row?.actionBy.name,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="User" />
-      ),
-      cell: ({ row }) => {
-        const actionBy = row.original?.actionBy;
-        const performedBy = row.original?.performedBy;
-        return (
-          <div
-            onClick={() => openRow(row.original)}
-            className="cursor-pointer hover:underline transition p-2 rounded flex items-center gap-2"
-          >
-            <UserAvatar
-              name={actionBy?.name}
-              image={actionBy?.image}
-              size="sm"
-            />
-            <div className="flex flex-col">
-              <span>{row.getValue("name")}</span>
-              {performedBy && (
-                <span className="text-xs text-muted-foreground">
-                  via {performedBy.name}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "location",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Location" />
-      ),
-      cell: ({ row }) => (
-        <span
-          onClick={() => openRow(row.original)}
-          className="cursor-pointer hover:underline transition p-2 rounded"
-        >
-          {row.original?.item.location.name}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "quantity",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Qty" />
-      ),
-    },
-    {
-      accessorKey: "value",
-      accessorFn: (row: TransactionRow) =>
-        ((row?.item.cost ?? 0) * (row?.quantity ?? 1)).toFixed(2),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Value" />
-      ),
-      cell: ({ row }) => (
-        <span className="font-mono">${row.getValue("value")}</span>
-      ),
-    },
-    {
-      accessorKey: "notes",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Notes" />
-      ),
-      cell: ({ row }) => (
-        <div
-          onClick={() => openRow(row.original)}
-          className="flex flex-col gap-1 cursor-pointer hover:underline transition p-2 rounded"
-        >
-          <span className="text-neutral-400 truncate max-w-44">
-            {row.original?.notes ?? "-"}
-          </span>
-        </div>
-      ),
-    },
-  ];
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <Loading />
-      </div>
-    );
-  }
-
-  if (error) return <ErrorPage message={error.message} />;
+  const rows = data?.transactions ?? [];
+  const pageCount = Math.max(1, data?.pageCount ?? 1);
 
   return (
     <>
-      <div className="shadow-lg rounded-lg overflow-hidden">
-        <DataTable
-          data={data?.transactions ?? []}
-          columns={columns}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          onPageChange={setPageIndex}
-          onPageSizeChange={setPageSize}
-          totalCount={data?.totalCount}
-          filterKey="name"
-          BarComponents={() => (
-            <div className="flex justify-center items-center mr-2">
-              <div className="text-sm text-neutral-500 text-center">
-                {data?.totalCount}{" "}
-                {data?.totalCount === 1 ? "transaction" : "transactions"} found
-              </div>
-            </div>
-          )}
-        />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div
+          role="group"
+          aria-label="Whose activity"
+          className="inline-flex rounded-lg border border-border bg-card p-1"
+        >
+          {[
+            { label: "Everyone", mine: false },
+            { label: "Just me", mine: true },
+          ].map((opt) => (
+            <Button
+              key={opt.label}
+              size="sm"
+              variant={onlyMine === opt.mine ? "secondary" : "ghost"}
+              aria-pressed={onlyMine === opt.mine}
+              onClick={() => update({ who: opt.mine ? "me" : null })}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
+        {itemId ? (
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
+            <span className="text-muted-foreground">History of</span>
+            {filterItem ? (
+              <span className="min-w-0">
+                <ItemLink id={itemId} name={filterItem.name} />{" "}
+                <span className="font-mono text-xs text-muted-foreground">
+                  {filterItem.serial}
+                </span>
+              </span>
+            ) : (
+              <span>one item</span>
+            )}
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto px-0"
+              onClick={() => update({ item: null })}
+            >
+              Show all items
+            </Button>
+          </p>
+        ) : null}
+        {data ? (
+          <span
+            className="ml-auto text-sm text-muted-foreground"
+            aria-live="polite"
+          >
+            {plural(data.totalCount, "record")}
+          </span>
+        ) : null}
       </div>
+
+      {error ? (
+        <EmptyState
+          icon={<AlertTriangle />}
+          title="Could not load activity"
+          description="Check your connection and try again."
+          action={
+            <Button variant="outline" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : isLoading ? (
+        <div className="space-y-2" aria-label="Loading activity">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-14 w-full" />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<ScrollText />}
+          title={
+            onlyMine ? "You haven't borrowed anything yet" : "No activity yet"
+          }
+          description={
+            itemId
+              ? "This item hasn't been borrowed yet."
+              : "Borrowing and returning equipment shows up here."
+          }
+          action={
+            <Button asChild>
+              <Link to="/assets">Browse assets</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ul
+          className={cn(
+            "divide-y divide-border overflow-hidden rounded-lg border border-border bg-card",
+            isFetching && "opacity-70",
+          )}
+        >
+          <li
+            aria-hidden
+            className="hidden grid-cols-[9.5rem_6.5rem_minmax(0,1fr)_minmax(0,14rem)_auto] gap-x-3 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground sm:grid"
+          >
+            <span>When</span>
+            <span>What</span>
+            <span>Item</span>
+            <span>Who</span>
+            <span className="w-20" />
+          </li>
+          {rows.map((row) => (
+            <TransactionItem key={row.id} row={row} onOpen={openRow} />
+          ))}
+        </ul>
+      )}
+
+      {data && pageCount > 1 ? (
+        <nav
+          aria-label="Pages"
+          className="mt-4 flex items-center justify-end gap-2"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pageIndex === 0}
+            onClick={() => update({ page: String(pageIndex - 1) })}
+          >
+            <ChevronLeft aria-hidden />
+            Newer
+          </Button>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            Page {pageIndex + 1} of {pageCount}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pageIndex + 1 >= pageCount}
+            onClick={() => update({ page: String(pageIndex + 1) })}
+          >
+            Older
+            <ChevronRight aria-hidden />
+          </Button>
+        </nav>
+      ) : null}
+
       <TransactionDetailsSheet
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
@@ -493,7 +532,7 @@ function AuditEventsTab() {
                   colSpan={5}
                   className="text-center py-10 text-muted-foreground"
                 >
-                  No audit entries
+                  No request changes yet.
                 </TableCell>
               </TableRow>
             ) : (
@@ -538,14 +577,11 @@ export default function Activity() {
 
   return (
     <div className="min-h-screen bg-background py-3 p-6 md:p-8">
-      <div className="mb-8 flex items-center gap-3">
-        <ScrollText className="size-6 text-muted-foreground" />
+      <div className="mb-6">
         <div>
           <h1 className="text-3xl font-bold">Activity</h1>
           <p className="text-muted-foreground">
-            {isAdmin
-              ? "Full audit trail - transactions and system events."
-              : "Item transaction history."}
+            Who borrowed, returned or took what, newest first.
           </p>
         </div>
       </div>
@@ -553,8 +589,8 @@ export default function Activity() {
       {isAdmin ? (
         <Tabs defaultValue="transactions">
           <TabsList className="mb-6">
-            <TabsTrigger value="transactions">Transactions</TabsTrigger>
-            <TabsTrigger value="audit-events">Audit Events</TabsTrigger>
+            <TabsTrigger value="transactions">Loans and returns</TabsTrigger>
+            <TabsTrigger value="audit-events">Request log</TabsTrigger>
           </TabsList>
           <TabsContent value="transactions">
             <TransactionsTab />

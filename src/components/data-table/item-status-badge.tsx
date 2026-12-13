@@ -15,7 +15,7 @@ export function ItemStatusBadge({
   if (state === "lab") return <Badge variant="secondary">Lab use</Badge>;
   if (state === "loaned")
     return (
-      <Badge variant="info">{heldByMe ? "On loan · you" : "On loan"}</Badge>
+      <Badge variant="info">{heldByMe ? "On loan to you" : "On loan"}</Badge>
     );
-  return <Badge variant="success">In storage</Badge>;
+  return <Badge variant="success">Available</Badge>;
 }

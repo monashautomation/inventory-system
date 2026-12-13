@@ -33,13 +33,20 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
     retry: 1,
     onSuccess: (data) => {
       if (data.ok) {
-        toast.success("Label printed successfully!");
+        toast.success(
+          quantity === 1
+            ? "Label sent to the printer."
+            : `${quantity} labels sent to the printer.`,
+        );
       } else {
         toast.error(data.error);
       }
     },
     onError: (error) => {
-      toast.error(`Failed to print: ${error.message}`);
+      toast.error(
+        "Could not reach the label printer. Check it is on, then try again.",
+        { description: error.message },
+      );
     },
   });
 
@@ -72,29 +79,12 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
       </Select>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <NumberInput
-          className="w-20"
+          className="w-24"
+          aria-label="Number of labels"
           value={quantity}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            if (val >= 1 || e.target.value === "") {
-              setQuantity(val);
-            }
-            // Show toast if trying to enter value > MAX_VALUE
-            if (val > MAX_VALUE) {
-              toast.error(`Maximum quantity is ${MAX_VALUE}`);
-            }
-          }}
-          onBlur={() => {
-            if (quantity < 1 || isNaN(quantity)) {
-              setQuantity(1);
-              toast.error("Please enter a valid quantity");
-            }
-            if (quantity > MAX_VALUE) {
-              toast.error(`Maximum quantity is ${MAX_VALUE}`);
-              setQuantity(MAX_VALUE);
-            }
-          }}
           min={1}
+          max={MAX_VALUE}
+          onValueChange={(val) => setQuantity(val ?? 0)}
         />
         <Button
           variant="outline"
@@ -104,7 +94,7 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
           }
         >
           <Printer />
-          {labelMut.isPending ? "Printing..." : "Print label"}
+          {labelMut.isPending ? "Printing…" : "Print label"}
         </Button>
       </div>
     </div>

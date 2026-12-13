@@ -63,13 +63,13 @@ export default function KioskCheckout() {
     onSuccess: (data) => {
       if (data.ok) {
         void utils.kiosk.getUserLoanedItems.invalidate();
-        toast.success("Items checked out successfully");
+        toast.success("Borrowed. Return them here or in the app.");
         void navigate("/kiosk/home");
       } else {
         toast.error(
           typeof data.failures === "string"
             ? data.failures
-            : "Some items could not be checked out",
+            : "Some items could not be borrowed",
         );
       }
     },
@@ -157,8 +157,8 @@ export default function KioskCheckout() {
               scannedIdsRef.current.delete(itemId);
               showScanFeedback(
                 "error",
-                "Cannot check out",
-                `${item.name} is Lab Use only`,
+                "Can't borrow this",
+                `${item.name} stays in the lab`,
               );
               return;
             }
@@ -168,7 +168,7 @@ export default function KioskCheckout() {
               scannedIdsRef.current.delete(itemId);
               showScanFeedback(
                 "error",
-                "Cannot check out",
+                "Can't borrow this",
                 `${item.name} is already on loan`,
               );
               return;
@@ -178,7 +178,7 @@ export default function KioskCheckout() {
               scannedIdsRef.current.delete(itemId);
               showScanFeedback(
                 "error",
-                "Cannot check out",
+                "Can't borrow this",
                 `${item.name} is out of stock`,
               );
               return;
@@ -241,7 +241,7 @@ export default function KioskCheckout() {
         </Button>
         <div className="flex items-center gap-2 min-w-0">
           <PackagePlus className="w-5 h-5 text-primary shrink-0" />
-          <h1 className="text-base font-semibold truncate">Check Out Items</h1>
+          <h1 className="text-base font-semibold truncate">Borrow items</h1>
         </div>
         <img
           src={logoLight}
@@ -296,7 +296,7 @@ export default function KioskCheckout() {
               <div
                 key={flashType + String(scanFeedback?.message)}
                 className={`absolute inset-0 pointer-events-none animate-[flash_0.4s_ease-out_forwards] ${
-                  flashType === "success" ? "bg-green-500/40" : "bg-red-500/40"
+                  flashType === "success" ? "bg-success/40" : "bg-danger/40"
                 }`}
               />
             )}
@@ -305,27 +305,27 @@ export default function KioskCheckout() {
             <div
               className={`w-full md:max-w-sm md:mx-auto rounded-xl px-4 py-3 flex items-start gap-3 border transition-all ${
                 scanFeedback.type === "success"
-                  ? "bg-green-50 border-green-300 dark:bg-green-950/40 dark:border-green-800"
+                  ? "bg-success-bg border-success/40"
                   : scanFeedback.type === "error"
-                    ? "bg-red-50 border-red-300 dark:bg-red-950/40 dark:border-red-800"
-                    : "bg-blue-50 border-blue-300 dark:bg-blue-950/40 dark:border-blue-800"
+                    ? "bg-danger-bg border-danger/40"
+                    : "bg-info-bg border-info/40"
               }`}
             >
               {scanFeedback.type === "success" ? (
-                <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 text-success shrink-0 mt-0.5" />
               ) : scanFeedback.type === "error" ? (
-                <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-6 h-6 text-danger shrink-0 mt-0.5" />
               ) : (
-                <Info className="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                <Info className="w-6 h-6 text-info shrink-0 mt-0.5" />
               )}
               <div className="min-w-0">
                 <p
                   className={`font-semibold text-sm ${
                     scanFeedback.type === "success"
-                      ? "text-green-800 dark:text-green-300"
+                      ? "text-success"
                       : scanFeedback.type === "error"
-                        ? "text-red-800 dark:text-red-300"
-                        : "text-blue-800 dark:text-blue-300"
+                        ? "text-danger"
+                        : "text-info"
                   }`}
                 >
                   {scanFeedback.title}
@@ -333,10 +333,10 @@ export default function KioskCheckout() {
                 <p
                   className={`text-sm mt-0.5 truncate ${
                     scanFeedback.type === "success"
-                      ? "text-green-700 dark:text-green-400"
+                      ? "text-foreground"
                       : scanFeedback.type === "error"
-                        ? "text-red-700 dark:text-red-400"
-                        : "text-blue-700 dark:text-blue-400"
+                        ? "text-foreground"
+                        : "text-foreground"
                   }`}
                 >
                   {scanFeedback.message}
@@ -426,12 +426,12 @@ export default function KioskCheckout() {
               {checkout.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing...
+                  Borrowing…
                 </>
               ) : items.length === 0 ? (
-                "Scan items to check out"
+                "Scan items to borrow"
               ) : (
-                `Check Out ${items.length} Item${items.length !== 1 ? "s" : ""}`
+                `Borrow ${items.length} item${items.length !== 1 ? "s" : ""}`
               )}
             </Button>
           </div>

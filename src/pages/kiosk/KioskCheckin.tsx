@@ -41,13 +41,13 @@ export default function KioskCheckin() {
     onSuccess: (data) => {
       if (data.ok) {
         void utils.kiosk.getUserLoanedItems.invalidate();
-        toast.success("Items checked in successfully");
+        toast.success("Returned. Thanks! Put them back where they live.");
         void navigate("/kiosk/home");
       } else {
         toast.error(
           typeof data.failures === "string"
             ? data.failures
-            : "Some items could not be checked in",
+            : "Some items could not be returned",
         );
       }
     },
@@ -74,7 +74,7 @@ export default function KioskCheckin() {
         return {
           type: "error",
           title: "Not your item",
-          message: `${item.name} is not in your loaned items`,
+          message: `${item.name} isn't on your loans`,
         };
       }
 
@@ -122,7 +122,7 @@ export default function KioskCheckin() {
         </Button>
         <div className="flex items-center gap-2">
           <PackageCheck className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-semibold">Check In Items</h1>
+          <h1 className="text-lg font-semibold">Return items</h1>
         </div>
         <img
           src={logoLight}
@@ -139,7 +139,7 @@ export default function KioskCheckin() {
       <div className="flex-1 p-8 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-medium">Your Loaned Items</p>
+            <p className="font-medium">Your loans</p>
             <p className="text-sm text-muted-foreground">
               {safeItems.length} item{safeItems.length !== 1 ? "s" : ""} on loan
             </p>
@@ -187,7 +187,7 @@ export default function KioskCheckin() {
               <PackageCheck className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
               <p className="font-medium">No items on loan</p>
               <p className="text-sm text-muted-foreground">
-                You don't have any items currently loaned out.
+                You have nothing on loan.
               </p>
             </CardContent>
           </Card>
@@ -258,10 +258,10 @@ export default function KioskCheckin() {
               {checkin.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing...
+                  Returning…
                 </>
               ) : (
-                `Return ${selectedIds.size} Item${selectedIds.size !== 1 ? "s" : ""}`
+                `Return ${selectedIds.size} item${selectedIds.size !== 1 ? "s" : ""}`
               )}
             </Button>
           </div>

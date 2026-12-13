@@ -110,7 +110,7 @@ export function ItemPanel<T extends GroupableItem>({
                       <p className="truncate font-mono text-sm">
                         {item.serial}
                       </p>
-                      <p className="truncate text-sm text-muted-foreground">
+                      <p className="text-sm break-words text-muted-foreground">
                         {item.location?.name ?? "No location"}
                         {item.consumable
                           ? ` · ${item.consumable.available} of ${item.consumable.total} in stock`

@@ -99,8 +99,15 @@ export const itemRecordRouter = router({
     )
     .query(async ({ input }) => {
       const { page, pageSize } = input;
+      // The filters were accepted but never applied, so "just me" and one item's
+      // history both came back as everything.
+      const where = {
+        ...(input.itemId ? { itemId: input.itemId } : {}),
+        ...(input.userId ? { actionByUserId: input.userId } : {}),
+      };
       const [rawTransactions, totalCount] = await Promise.all([
         prisma.itemRecord.findMany({
+          where,
           include: {
             actionBy: true,
             performedBy: true,
@@ -110,7 +117,7 @@ export const itemRecordRouter = router({
           skip: page * pageSize,
           take: pageSize,
         }),
-        prisma.itemRecord.count(),
+        prisma.itemRecord.count({ where }),
       ]);
       return {
         transactions: rawTransactions.map(resolveRecordUsers),

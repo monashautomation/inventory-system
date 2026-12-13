@@ -42,9 +42,9 @@ export function ItemList<T extends GroupableItem>({
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="truncate font-semibold">{group.name}</span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {locationText(group)}
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{locationText(group)}</span>
                 </span>
                 <span className="sm:hidden">
                   <AvailabilityBadge group={group} />

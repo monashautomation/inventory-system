@@ -21,96 +21,121 @@ import {
 import { UserAvatar } from "@/components/user/UserAvatar";
 import { Badge } from "@monashautomation/ui/badge";
 import { Button } from "@monashautomation/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@monashautomation/ui/table";
+import { Skeleton } from "@monashautomation/ui/skeleton";
+import { StatusBadge } from "@monashautomation/ui/status-badge";
+import { RequestStatus } from "@/components/request-status";
 import { ChartBarDynamic } from "@/components/charts/dynamic-charts";
+import { ItemLink } from "@/components/item-link";
+import {
+  formatDate,
+  formatDaysAgo,
+  MOVEMENT_LABEL,
+  MOVEMENT_TONE,
+  movementKind,
+  plural,
+} from "@/lib/format";
 
 import {
   AlertTriangle,
   Archive,
-  Bell,
+  ArrowRightToLine,
   ChevronRight,
   Clock,
-  Package,
   PackageSearch,
   ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
-
-import type { RequestStatusType } from "@/server/schema/consumableRequest.schema";
-
-const statusVariant: Record<
-  RequestStatusType,
-  { label: string; className: string }
-> = {
-  PENDING: {
-    label: "Pending",
-    className: "bg-amber-500/15 text-amber-700 dark:text-amber-200",
-  },
-  ORDERED: {
-    label: "Ordered",
-    className: "bg-blue-500/15 text-blue-700 dark:text-blue-200",
-  },
-  RECEIVED: {
-    label: "Received",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    className: "bg-muted text-muted-foreground",
-  },
-};
-
-function StatusBadge({ status }: { status: RequestStatusType }) {
-  const v = statusVariant[status];
-  return <Badge className={v.className}>{v.label}</Badge>;
-}
 
 function StatCard({
   title,
   value,
   icon: Icon,
+  to,
   highlight,
 }: {
   title: string;
   value: string | number;
   icon: React.ElementType;
+  to: string;
   highlight?: string;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className={cn("h-4 w-4 text-muted-foreground", highlight)} />
+    <Link
+      to={to}
+      className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Card className="h-full transition-colors hover:bg-accent">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <Icon
+            className={cn("h-4 w-4 text-muted-foreground", highlight)}
+            aria-hidden
+          />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold tabular-nums">{value}</div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+function ViewAllLink({
+  to,
+  label = "View all",
+}: {
+  to: string;
+  label?: string;
+}) {
+  return (
+    <Button variant="ghost" size="sm" asChild>
+      <Link to={to} className="flex items-center gap-1 text-xs">
+        {label} <ChevronRight className="h-3 w-3" aria-hidden />
+      </Link>
+    </Button>
+  );
+}
+
+/** A titled card holding a short list, with a link to the full page. */
+function ListCard({
+  title,
+  link,
+  children,
+}: {
+  title: React.ReactNode;
+  link?: { to: string; label?: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+        <CardTitle className="text-base">{title}</CardTitle>
+        {link ? <ViewAllLink to={link.to} label={link.label} /> : null}
       </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-      </CardContent>
+      <CardContent className="px-0 pb-2">{children}</CardContent>
     </Card>
   );
 }
 
-function fmt(date: string | Date) {
-  return new Date(date).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function ListSkeleton() {
+  return (
+    <div className="space-y-2 px-6 pb-4" aria-label="Loading">
+      <Skeleton className="h-5 w-3/4" />
+      <Skeleton className="h-5 w-2/3" />
+      <Skeleton className="h-5 w-1/2" />
+    </div>
+  );
 }
 
-function ViewAllLink({ to }: { to: string }) {
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="px-6 pb-4 text-sm text-muted-foreground">{children}</p>;
+}
+
+function Row({ children }: { children: React.ReactNode }) {
   return (
-    <Button variant="ghost" size="sm" asChild>
-      <Link to={to} className="flex items-center gap-1 text-xs">
-        View all <ChevronRight className="h-3 w-3" />
-      </Link>
-    </Button>
+    <li className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-6 py-2">
+      {children}
+    </li>
   );
 }
 
@@ -121,48 +146,41 @@ function MyRequestsCard() {
   });
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-base">My Recent Requests</CardTitle>
-        <ViewAllLink to="/my-requests" />
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>
-        ) : !data?.items.length ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            No requests yet.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((req) => (
-                <TableRow key={req.id}>
-                  <TableCell className="font-medium">
-                    {req.consumable.item?.name}
-                  </TableCell>
-                  <TableCell className="text-right">{req.quantity}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={req.status} />
-                  </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground">
-                    {fmt(req.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <ListCard title="My requests" link={{ to: "/my-requests" }}>
+      {isLoading ? (
+        <ListSkeleton />
+      ) : !data?.items.length ? (
+        <Empty>
+          No requests. When a consumable runs low, ask for more from{" "}
+          <Link to="/consumables" className="text-link hover:underline">
+            Consumables
+          </Link>
+          .
+        </Empty>
+      ) : (
+        <ul className="divide-y divide-border">
+          {data.items.map((req) => (
+            <Row key={req.id}>
+              <span className="min-w-0 flex-1">
+                {req.consumable.item ? (
+                  <ItemLink
+                    id={req.consumable.item.id}
+                    name={req.consumable.item.name}
+                    className="block truncate"
+                  />
+                ) : (
+                  "Removed item"
+                )}
+                <span className="block text-xs text-muted-foreground">
+                  {req.quantity} asked for on {formatDate(req.createdAt)}
+                </span>
+              </span>
+              <RequestStatus status={req.status} />
+            </Row>
+          ))}
+        </ul>
+      )}
+    </ListCard>
   );
 }
 
@@ -171,48 +189,42 @@ function MyLoansCard() {
     trpc.itemRecord.getUserLoanedItems.useQuery();
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">My Active Loans</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>
-        ) : !loans?.length ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            No active loans.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Serial</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loans.map((loan) => (
-                <TableRow key={loan.id}>
-                  <TableCell className="font-medium">
-                    <Link
-                      to={`/item/${loan.itemId}`}
-                      className="hover:underline focus-visible:underline"
-                    >
-                      {loan.item.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {loan.item.serial}
-                  </TableCell>
-                  <TableCell className="text-right">{loan.loanedQty}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <ListCard
+      title={loans?.length ? `My loans (${loans.length})` : "My loans"}
+      link={
+        loans?.length ? { to: "/checkin", label: "Return items" } : undefined
+      }
+    >
+      {isLoading ? (
+        <ListSkeleton />
+      ) : !loans?.length ? (
+        <Empty>
+          Nothing on loan.{" "}
+          <Link to="/assets" className="text-link hover:underline">
+            Browse assets
+          </Link>{" "}
+          to borrow something.
+        </Empty>
+      ) : (
+        <ul className="divide-y divide-border">
+          {loans.map((loan) => (
+            <Row key={loan.id}>
+              <span className="min-w-0 flex-1">
+                <ItemLink
+                  id={loan.itemId}
+                  name={loan.item.name}
+                  className="block truncate"
+                />
+                <span className="block text-xs text-muted-foreground">
+                  <span className="font-mono">{loan.item.serial}</span> ·
+                  borrowed {formatDaysAgo(loan.createdAt)}
+                </span>
+              </span>
+            </Row>
+          ))}
+        </ul>
+      )}
+    </ListCard>
   );
 }
 
@@ -226,81 +238,64 @@ function AdminPendingRequestsCard() {
 
   const updateMut = trpc.consumableRequest.updateStatus.useMutation({
     onSuccess: () => {
-      toast.success("Marked as ordered");
+      toast.success("Marked as ordered.");
       void utils.consumableRequest.list.invalidate();
       void utils.consumableRequest.pendingCount.invalidate();
       void utils.dashboard.getRequestStatusCounts.invalidate();
     },
-    onError: (e) => toast.error("Update failed", { description: e.message }),
+    onError: (e) =>
+      toast.error("Could not mark it as ordered.", { description: e.message }),
   });
 
   const total = data?.totalCount ?? 0;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-base">
-          Pending Requests
-          {total > 0 && <span className="ml-2 text-amber-600">({total})</span>}
-        </CardTitle>
-        <ViewAllLink to="/consumables/requests" />
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>
-        ) : !data?.items.length ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            No pending requests.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Requested by</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((req) => (
-                <TableRow key={req.id}>
-                  <TableCell className="font-medium">
-                    {req.consumable.item?.name}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <UserAvatar
-                        name={req.requestedBy.name}
-                        image={req.requestedBy.image}
-                        size="sm"
-                      />
-                      <span className="text-sm text-muted-foreground">
-                        {req.requestedBy.name}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">{req.quantity}</TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-xs"
-                      disabled={updateMut.isPending}
-                      onClick={() =>
-                        updateMut.mutate({ id: req.id, status: "ORDERED" })
-                      }
-                    >
-                      Order
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <ListCard
+      title={total > 0 ? `Pending requests (${total})` : "Pending requests"}
+      link={{ to: "/consumables/requests" }}
+    >
+      {isLoading ? (
+        <ListSkeleton />
+      ) : !data?.items.length ? (
+        <Empty>No pending requests. New ones show up here.</Empty>
+      ) : (
+        <ul className="divide-y divide-border">
+          {data.items.map((req) => (
+            <Row key={req.id}>
+              <span className="min-w-0 flex-1">
+                {req.consumable.item ? (
+                  <ItemLink
+                    id={req.consumable.item.id}
+                    name={req.consumable.item.name}
+                    className="block truncate"
+                  />
+                ) : (
+                  "Removed item"
+                )}
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <UserAvatar
+                    name={req.requestedBy.name}
+                    image={req.requestedBy.image}
+                    size="sm"
+                  />
+                  {req.requestedBy.name} wants {req.quantity}
+                </span>
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={updateMut.isPending}
+                onClick={() =>
+                  updateMut.mutate({ id: req.id, status: "ORDERED" })
+                }
+              >
+                Mark ordered
+              </Button>
+            </Row>
+          ))}
+        </ul>
+      )}
+    </ListCard>
   );
 }
 
@@ -309,119 +304,85 @@ function LowStockCard() {
     trpc.dashboard.getLowStockConsumables.useQuery();
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-destructive" />
-          <CardTitle className="text-base">Low Stock</CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>
-        ) : !items?.length ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            All consumables sufficiently stocked.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead className="text-right">Available</TableHead>
-                <TableHead className="text-right">Min</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium">{c.item?.name}</TableCell>
-                  <TableCell
-                    className={cn(
-                      "text-right font-bold",
-                      c.available === 0 ? "text-destructive" : "text-amber-600",
-                    )}
-                  >
-                    {c.available}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {c.minStock}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <ListCard
+      title={
+        <span className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
+          Low stock
+        </span>
+      }
+      link={{ to: "/consumables", label: "Consumables" }}
+    >
+      {isLoading ? (
+        <ListSkeleton />
+      ) : !items?.length ? (
+        <Empty>Everything is above its reorder level.</Empty>
+      ) : (
+        <ul className="divide-y divide-border">
+          {items.map((c) => (
+            <Row key={c.id}>
+              <span className="min-w-0 flex-1">
+                {c.item ? (
+                  <ItemLink
+                    id={c.item.id}
+                    name={c.item.name}
+                    className="block truncate"
+                  />
+                ) : (
+                  "Removed item"
+                )}
+              </span>
+              <StatusBadge tone={c.available === 0 ? "danger" : "warning"}>
+                {c.available === 0
+                  ? "Out of stock"
+                  : `${c.available} left (reorder at ${c.minStock})`}
+              </StatusBadge>
+            </Row>
+          ))}
+        </ul>
+      )}
+    </ListCard>
   );
 }
 
-const ACTION_LABELS: Record<string, string> = {
-  REQUEST_CREATED: "Request created",
-  REQUEST_STATUS_CHANGED: "Status changed",
-  REQUEST_CANCELLED: "Request cancelled",
-  REQUEST_RECEIVED: "Request received",
-};
-
-function AuditLogCard() {
-  const { data, isLoading } = trpc.auditLog.list.useQuery({
+/** The latest loans, returns and takes, so admins see what moved. */
+function RecentMovementsCard() {
+  const { data, isLoading } = trpc.itemRecord.list.useQuery({
     page: 0,
-    pageSize: 8,
+    pageSize: 6,
   });
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
-        <CardTitle className="text-base">Recent Activity</CardTitle>
-        <ViewAllLink to="/audit-log" />
-      </CardHeader>
-      <CardContent className="p-0">
-        {isLoading ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">Loading…</p>
-        ) : !data?.items.length ? (
-          <p className="px-6 pb-4 text-sm text-muted-foreground">
-            No activity yet.
-          </p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Action</TableHead>
-                <TableHead>Actor</TableHead>
-                <TableHead className="text-right">Time</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="text-sm">
-                    {ACTION_LABELS[log.action] ?? log.action}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      {log.actor && (
-                        <UserAvatar
-                          name={log.actor.name}
-                          image={log.actor.image}
-                          size="sm"
-                        />
-                      )}
-                      <span className="text-sm text-muted-foreground">
-                        {log.actor?.name ?? "System"}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground">
-                    {fmt(log.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+    <ListCard title="Recent loans and returns" link={{ to: "/activity" }}>
+      {isLoading ? (
+        <ListSkeleton />
+      ) : !data?.transactions.length ? (
+        <Empty>Nothing borrowed or returned yet.</Empty>
+      ) : (
+        <ul className="divide-y divide-border">
+          {data.transactions.map((row) => {
+            const kind = movementKind(row);
+            return (
+              <Row key={row.id}>
+                <span className="min-w-0 flex-1">
+                  <ItemLink
+                    id={row.item.id}
+                    name={row.item.name}
+                    className="block truncate"
+                  />
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {row.actionBy.name} · {formatDaysAgo(row.createdAt)}
+                  </span>
+                </span>
+                <StatusBadge tone={MOVEMENT_TONE[kind]}>
+                  {MOVEMENT_LABEL[kind]}
+                </StatusBadge>
+              </Row>
+            );
+          })}
+        </ul>
+      )}
+    </ListCard>
   );
 }
 
@@ -439,7 +400,6 @@ export default function Dashboard() {
     });
 
   const { data: myPending } = trpc.consumableRequest.myPendingCount.useQuery();
-  const { data: unread } = trpc.notification.unreadCount.useQuery();
   const { data: loans } = trpc.itemRecord.getUserLoanedItems.useQuery();
 
   const { data: statusCounts } = trpc.dashboard.getRequestStatusCounts.useQuery(
@@ -460,29 +420,40 @@ export default function Dashboard() {
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         {[
           {
-            label: "Check out items",
-            hint: "Browse assets",
+            label: "Borrow equipment",
+            hint: "Find it in Assets",
             to: "/assets",
-            icon: Archive,
+            icon: ShoppingCart,
           },
           {
-            label: "Return items",
-            hint: "Check in your loans",
+            label: "Return equipment",
+            hint: loans?.length
+              ? `${plural(loans.length, "item")} on loan`
+              : "Nothing on loan",
             to: "/checkin",
-            icon: Package,
+            icon: ArrowRightToLine,
           },
           {
-            label: "Request a consumable",
-            hint: "Ask for restock",
+            label: "Request consumables",
+            hint: myPending?.count
+              ? `${plural(myPending.count, "request")} pending`
+              : "Ask for more when stock is low",
             to: "/consumables",
             icon: ShoppingBag,
           },
         ].map((q) => (
-          <Link key={q.to} to={q.to}>
+          <Link
+            key={q.to}
+            to={q.to}
+            className="min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <Card className="h-full transition-colors hover:bg-accent">
               <CardContent className="flex items-center gap-3 p-4">
-                <q.icon className="h-5 w-5 shrink-0 text-muted-foreground" />
-                <div>
+                <q.icon
+                  className="h-5 w-5 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <div className="min-w-0">
                   <div className="font-medium">{q.label}</div>
                   <div className="text-sm text-muted-foreground">{q.hint}</div>
                 </div>
@@ -492,38 +463,16 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* User stat cards */}
-      <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">
-        <StatCard
-          title="My Pending Requests"
-          value={myPending?.count ?? 0}
-          icon={ShoppingBag}
-          highlight={myPending?.count ? "text-amber-500" : undefined}
-        />
-        <StatCard
-          title="My Active Loans"
-          value={loans?.length ?? 0}
-          icon={Package}
-        />
-        <StatCard
-          title="Unread Notifications"
-          value={unread?.count ?? 0}
-          icon={Bell}
-          highlight={unread?.count ? "text-blue-500" : undefined}
-        />
-      </div>
-
-      {/* User cards */}
       <div className="mb-8 grid gap-4 md:grid-cols-2">
-        <MyRequestsCard />
         <MyLoansCard />
+        <MyRequestsCard />
       </div>
     </>
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="p-6 md:p-8">
+    <div className="min-w-0">
+      <div className="p-4 md:p-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">Home</h1>
           {session?.user.name && (
@@ -540,9 +489,9 @@ export default function Dashboard() {
               <TabsTrigger value="admin">
                 Admin overview
                 {statusCounts?.PENDING ? (
-                  <span className="ml-2 rounded-full bg-amber-500/20 px-1.5 text-xs font-semibold text-amber-700 dark:text-amber-200">
+                  <Badge variant="warning" className="ml-2">
                     {statusCounts.PENDING}
-                  </span>
+                  </Badge>
                 ) : null}
               </TabsTrigger>
             </TabsList>
@@ -550,28 +499,29 @@ export default function Dashboard() {
             <TabsContent value="admin">
               <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
                 <StatCard
-                  title="Pending Requests"
+                  title="Pending requests"
                   value={statusCounts?.PENDING ?? 0}
                   icon={Clock}
-                  highlight={
-                    statusCounts?.PENDING ? "text-amber-500" : undefined
-                  }
+                  to="/consumables/requests"
+                  highlight={statusCounts?.PENDING ? "text-warning" : undefined}
                 />
                 <StatCard
                   title="Ordered"
                   value={statusCounts?.ORDERED ?? 0}
                   icon={ShoppingBag}
-                  highlight="text-blue-500"
+                  to="/consumables/requests"
                 />
                 <StatCard
-                  title="Total Items"
+                  title="Items"
                   value={inventoryStats?.total ?? 0}
                   icon={Archive}
+                  to="/assets"
                 />
                 <StatCard
-                  title="Consumable Units"
+                  title="Consumables in stock"
                   value={inventoryStats?.available ?? 0}
                   icon={PackageSearch}
+                  to="/consumables"
                 />
               </div>
 
@@ -581,11 +531,11 @@ export default function Dashboard() {
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <AuditLogCard />
-                <Card>
+                <RecentMovementsCard />
+                <Card className="min-w-0">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">
-                      Inventory by Location
+                      Items by location
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -593,7 +543,7 @@ export default function Dashboard() {
                       data={inventoryByLocation ?? []}
                       dataKey="itemCount"
                       nameKey="locationName"
-                      color="#10b981"
+                      color="var(--chart-1)"
                     />
                   </CardContent>
                 </Card>

@@ -12,15 +12,16 @@ import {
 } from "@monashautomation/ui/alert-dialog";
 import { useCart } from "@/contexts/cart-context";
 import { Button } from "@monashautomation/ui/button";
-import { Separator } from "@monashautomation/ui/separator";
+import { EmptyState } from "@monashautomation/ui/empty-state";
 import { QRScanner } from "@/components/ui/qr-scanner";
-import { ShoppingCart, Trash2, PackageOpen } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Trash2 } from "lucide-react";
 import { formSchema, type CartForm } from "@/components/cart/cart-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@monashautomation/ui/form";
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { plural } from "@/lib/format";
 import { toast } from "sonner";
 import { trpc } from "@/client/trpc";
 function getItemInvalidReason(
@@ -35,19 +36,21 @@ function getItemInvalidReason(
   }
 
   if (item.stored === false) {
-    return "Marked as Lab Use";
+    return "Stays in the lab";
   }
 
   const latest = item.ItemRecords?.slice().sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   )[0];
 
-  return latest?.loaned ? "Currently in use" : null;
+  return latest?.loaned ? "Someone has borrowed it" : null;
 }
 
 export default function Cart() {
-  const { items, clearCart, checkout, addItem, itemInCart } = useCart();
+  const { items, clearCart, checkout, isCheckingOut, addItem, itemInCart } =
+    useCart();
   const utils = trpc.useUtils();
+  const navigate = useNavigate();
 
   const form = useForm<CartForm>({
     resolver: zodResolver(formSchema),
@@ -65,15 +68,16 @@ export default function Cart() {
     form.setValue("items", formItems);
   }, [items, form]);
 
+  // Borrowing is done here, so go to where the things now are.
   const onSubmit = () => {
-    checkout();
+    checkout(() => void navigate("/checkin"));
   };
 
   // Each scan fetches independently - avoids race where scan B replaces scan A mid-flight
   const handleQRScan = async (qrData: string) => {
     let data;
     try {
-      toast.info("Fetching item details...");
+      toast.info("Looking up that item…");
       data = await utils.qr.scan.fetch({ url: qrData });
     } catch (err) {
       const message =
@@ -83,19 +87,17 @@ export default function Cart() {
     }
 
     if (!data) {
-      toast.error("No item found for this QR code");
+      toast.error("No item matches that label.");
       return;
     }
 
     if ("ok" in data) {
-      toast.error(data.error || "Invalid QR code data");
+      toast.error(data.error || "That doesn't look like an item label.");
       return;
     }
 
     if (!data.consumable && data.stored === false) {
-      toast.error(
-        `${data.name} is marked as Lab Use and cannot be checked out.`,
-      );
+      toast.error(`${data.name} stays in the lab and can't be borrowed.`);
       return;
     }
 
@@ -105,21 +107,19 @@ export default function Cart() {
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )[0];
       if (latest?.loaned) {
-        toast.error(
-          `${data.name} is currently on loan and cannot be checked out.`,
-        );
+        toast.error(`${data.name} is already on loan.`);
         return;
       }
     }
 
     if (!data.consumable && itemInCart(data.id)) {
-      toast.info("Item is already in your cart");
+      toast.info(`${data.name} is already in your cart.`);
       return;
     }
 
     const added = addItem({ ...data, quantity: 1 });
     if (added) {
-      toast.success("Item added to cart");
+      toast.success(`Added ${data.name} to your cart.`);
     }
   };
 
@@ -141,125 +141,108 @@ export default function Cart() {
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
-      <div className="max-w-4xl mx-auto">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <ShoppingCart className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Your Cart</h1>
-              <p className="text-sm text-muted-foreground">
-                {totalItems} {totalItems === 1 ? "item" : "items"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <QRScanner
-              onScan={handleQRScan}
-              title="Scan Item QR Codes"
-              description="Scan QR codes to add items - camera stays open for multiple scans"
-              multiScan
-            />
-            {items.length > 0 && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="border-destructive text-destructive hover:bg-destructive/10"
-                    size="sm"
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Clear All
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will remove all {items.length} items from your cart.
-                      This action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={clearCart}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Clear Cart
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-          </div>
+    <div className="mx-auto w-full max-w-4xl p-4 md:p-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold">Cart</h1>
+          <p className="text-muted-foreground">
+            {items.length === 0
+              ? "Gather what you want to borrow, then borrow it all at once."
+              : `${plural(totalItems, "item")} ready to borrow.`}
+          </p>
         </div>
 
-        <Separator />
+        <div className="flex flex-wrap items-center gap-2">
+          <QRScanner
+            onScan={handleQRScan}
+            title="Scan items to borrow"
+            description="Scan each item's label to add it. The camera stays open so you can scan several."
+            multiScan
+          />
+          {items.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="danger" size="sm">
+                  <Trash2 aria-hidden />
+                  Clear cart…
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This removes {plural(items.length, "item")} from your cart.
+                    Nothing is borrowed or returned.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep them</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={clearCart}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Clear cart
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      </div>
 
-        {/* Empty State */}
-        {items.length === 0 ? (
-          <div className="py-20 text-center max-w-md mx-auto">
-            <div className="mx-auto w-24 h-24 rounded-full bg-muted flex items-center justify-center mb-6">
-              <PackageOpen className="w-10 h-10 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-semibold mb-2">
-              Nothing to borrow yet
-            </h3>
-            <p className="text-muted-foreground mb-6">
-              Add equipment from Assets, then check it out here.
-            </p>
-            <Button size="lg" asChild>
+      {items.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingCart />}
+          title="Your cart is empty"
+          description="Add equipment from Assets, or scan an item's label. Then borrow it all here."
+          action={
+            <Button asChild>
               <Link to="/assets">Browse assets</Link>
             </Button>
-          </div>
-        ) : (
-          /* Items List */
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-              <div className="py-6 space-y-6">
-                <div className="rounded-lg border bg-card p-4 md:p-6 shadow-sm">
-                  <div className="space-y-5">
-                    {items.map((item, index) => (
-                      <div key={`${item.id}-${index}`}>
-                        <CartDialogItem
-                          item={item}
-                          index={getFormIndex(item.id)}
-                          form={form}
-                          invalidReason={invalidReasons.get(item.id) ?? null}
-                        />
-                        {index < items.length - 1 && (
-                          <Separator className="my-5" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+          }
+        />
+      ) : (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <ul className="divide-y divide-border rounded-lg border bg-card">
+              {items.map((item, index) => (
+                <li key={`${item.id}-${index}`} className="p-2 sm:p-3">
+                  <CartDialogItem
+                    item={item}
+                    index={getFormIndex(item.id)}
+                    form={form}
+                    invalidReason={invalidReasons.get(item.id) ?? null}
+                  />
+                </li>
+              ))}
+            </ul>
 
-                <div className="pt-6">
-                  <Button
-                    className="w-full md:w-auto"
-                    size="lg"
-                    type="submit"
-                    disabled={hasInvalidItems}
-                  >
-                    Proceed to Checkout
-                  </Button>
-                  {hasInvalidItems && (
-                    <p className="mt-2 text-xs text-destructive">
-                      Remove or fix invalid items before checking out.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </form>
-          </Form>
-        )}
-      </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <Button variant="ghost" asChild>
+                <Link to="/assets">
+                  <ArrowLeft aria-hidden />
+                  Add more from Assets
+                </Link>
+              </Button>
+              <Button
+                size="lg"
+                type="submit"
+                className="w-full sm:w-auto"
+                disabled={hasInvalidItems || isCheckingOut}
+              >
+                {isCheckingOut
+                  ? "Borrowing…"
+                  : `Borrow ${plural(totalItems, "item")}`}
+              </Button>
+            </div>
+            {hasInvalidItems && (
+              <p className="mt-2 text-sm text-destructive sm:text-right">
+                Remove the items marked above to borrow the rest.
+              </p>
+            )}
+          </form>
+        </Form>
+      )}
     </div>
   );
 }

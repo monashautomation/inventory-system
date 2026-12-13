@@ -118,8 +118,7 @@ export default function SupplierManager({
             key={s.id}
             className={cn(
               "flex items-center gap-2 rounded-md border p-2",
-              s.isPrimary &&
-                "border-amber-400/60 bg-amber-50/30 dark:bg-amber-900/10",
+              s.isPrimary && "border-warning/60 bg-warning-bg",
             )}
           >
             <Button
@@ -137,7 +136,7 @@ export default function SupplierManager({
               }
             >
               {s.isPrimary ? (
-                <Star className="size-4 fill-amber-400 text-amber-400" />
+                <Star className="size-4 fill-warning text-warning" />
               ) : (
                 <StarOff className="size-4 opacity-50" />
               )}

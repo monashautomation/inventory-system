@@ -171,7 +171,9 @@ export interface CartContextType {
   itemCount: number;
   itemInCart: (itemId: string | number) => boolean;
   getItem: (itemId: string | number) => CartItem | undefined;
-  checkout: () => void;
+  /** Borrow everything in the cart. onDone runs after it succeeds. */
+  checkout: (onDone?: () => void) => void;
+  isCheckingOut: boolean;
 }
 
 const initialState: CartState = {
@@ -199,14 +201,21 @@ export function CartProvider({
   const utils = trpc.useUtils();
 
   const checkoutMut = trpc.item.checkoutCart.useMutation({
-    onSuccess: () => {
-      toast.success("Items checked out successfully");
+    onSuccess: (_data, variables) => {
+      const count = variables.length;
+      toast.success(
+        `Borrowed ${count} ${count === 1 ? "item" : "items"}. They're on your loans now.`,
+      );
       clearCart();
       void utils.item.list.invalidate();
       void utils.item.browse.invalidate();
+      void utils.itemRecord.getUserLoanedItems.invalidate();
+      void utils.itemRecord.list.invalidate();
     },
     onError: (error) => {
-      toast.error(`Failed to check out items: ${error.message}`);
+      toast.error("Could not borrow those items.", {
+        description: error.message,
+      });
     },
   });
 
@@ -262,16 +271,15 @@ export function CartProvider({
   const addItem = (cartItem: CartItem) => {
     if (cartItem.consumable) {
       // Consumables go through the request flow, not checkout.
-      toast.error(
-        `${cartItem.name} is a consumable - use "Request More" instead.`,
-      );
+      toast.error(`${cartItem.name} is a consumable, so it isn't borrowed.`, {
+        description:
+          'Take what you need from the shelf, or use "Request more" if it is running low.',
+      });
       return false;
     }
 
     if (cartItem.stored === false) {
-      toast.error(
-        `${cartItem.name} is marked as Lab Use and cannot be checked out.`,
-      );
+      toast.error(`${cartItem.name} stays in the lab and can't be borrowed.`);
       return false;
     }
 
@@ -280,7 +288,7 @@ export function CartProvider({
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     )[0];
     if (latest?.loaned) {
-      toast.error(`${cartItem.name} is currently on loan.`);
+      toast.error(`${cartItem.name} is already on loan.`);
       return false;
     }
 
@@ -337,12 +345,12 @@ export function CartProvider({
     return state.itemIds.has(itemId);
   };
 
-  const checkout = () => {
+  const checkout = (onDone?: () => void) => {
     const payload = state.items.map((item) => ({
       itemId: item.id,
       quantity: item.quantity,
     }));
-    checkoutMut.mutate(payload);
+    checkoutMut.mutate(payload, { onSuccess: () => onDone?.() });
   };
 
   const value: CartContextType = {
@@ -355,6 +363,7 @@ export function CartProvider({
     itemInCart: itemInCart,
     getItem: getItem,
     checkout: checkout,
+    isCheckingOut: checkoutMut.isPending,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

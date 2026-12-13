@@ -11,6 +11,7 @@ Inventory and Printing are **tools**, not programs, so both use the Monash Autom
 | 2026-11-17 | **The primary button is Automation Blue** (`#1393FF`) **with Onyx text** (`#231F20`). | The guidebook asks for Blue as the accent. Onyx on Blue is 5.2 : 1 contrast and passes; white on Blue is 3.2 : 1 and does not, so never put white text on Blue. |
 | 2026-11-17 | **Printing has no program colour.** Both apps use Onyx, Platinum and Blue. | The guidebook reserves program colours (yellow, purple, green, coral) for program-specific work. These apps are tools, so they stay on the main palette. |
 | 2026-11-17 | Navigation is tiered by how often places are used; one primary action per screen; one action per table row. | Keeps the apps simple. Daily things are visible, rare things are one click away. |
+| 2026-12-13 | **Words for moving equipment: borrow and return.** The noun is *loan* ("On loan", "My loans"). Consumables are *taken*, not borrowed. Admins *lend to a member* and *mark as returned*. The cart is where you gather things; its button says "Borrow 3 items". Never "check out", "check in", "assign", "revoke" or shop words. Every mention of an item links to its page. Dates use `src/lib/format.ts` (en-AU, e.g. 13 Dec 2026). | Screens used four different verbs for the same thing, and members could not tell what a button would do. |
 
 If you want to change one of these, add a new row with the date and reason instead of editing the old one.
 
@@ -66,7 +67,7 @@ At most **one primary button per area**: the sidebar's app action (Scan item, Ne
 
 | Level | Variant | Look | Use |
 |---|---|---|---|
-| Primary | `default` | Blue fill, Onyx text | The one thing you came to do: Check out, Save, New print |
+| Primary | `default` | Blue fill, Onyx text | The one thing you came to do: Borrow, Save, New print |
 | Secondary | `outline` | Onyx outline | Alternatives: Return, Print label, Cancel |
 | Quiet | `ghost` / `link` | Text only | Low-key actions, links |
 | Danger | `danger` | Red outline | Risky action next to normal ones |
@@ -81,7 +82,7 @@ Items are grouped by how often they are used. Keep the daily list to **four item
 | | Inventory | Printing |
 |---|---|---|
 | **Primary action** | Scan item | New print |
-| **Daily** | Home, Assets, Check in, Consumables | Overview, Monitor, Queue, My prints |
+| **Daily** | Home, Assets, My loans, Consumables | Overview, Monitor, Queue, My prints |
 | **More** (collapsed) | My requests, Activity, Chat | Send G-code, Cameras, History, Stats |
 | **Admin** (admins only) | Requests (pending badge), Members | Printers |
 | **Footer** | Cart, account, notifications, theme | account, notifications, theme |
@@ -103,7 +104,7 @@ One action per row, chosen for what is possible with that item:
 
 ## Item page
 
-The page a phone lands on after scanning a QR label. From top to bottom: name, serial and location, a status chip, and **one primary action** (Check out, or Check in if you hold it). Then details, recent loan history, tags and notes. The QR code, Copy link and Print label share one small card. Admin tools (image, assign, revoke, restock) stay out of the way.
+The page a phone lands on after scanning a QR label. From top to bottom: name, serial and location, a status chip, and **one primary action** (Borrow, or Return if you hold it; Request more for a consumable). Then details, recent loan history, tags and notes. The QR code, Copy link and Print label share one small card. Admin tools (image, lend to a member, mark as returned, restock) stay out of the way.
 
 ## Checklist for a new screen
 

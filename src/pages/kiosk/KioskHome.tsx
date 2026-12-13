@@ -16,25 +16,25 @@ import { motion } from "framer-motion";
 
 const actions = [
   {
-    label: "Log After Hours",
+    label: "Log after-hours access",
     description: "Record after-hours lab access",
     icon: Clock,
     href: "/kiosk/after-hours",
   },
   {
-    label: "Check Out Items",
-    description: "Scan items to borrow",
+    label: "Borrow items",
+    description: "Scan what you are taking",
     icon: PackagePlus,
     href: "/kiosk/checkout",
   },
   {
-    label: "Check In Items",
-    description: "Return your loaned items",
+    label: "Return items",
+    description: "Hand back what you borrowed",
     icon: PackageCheck,
     href: "/kiosk/checkin",
   },
   {
-    label: "Printer Status",
+    label: "Printer status",
     description: "View live printer status and queue",
     icon: Printer,
     href: "/kiosk/print-status",
