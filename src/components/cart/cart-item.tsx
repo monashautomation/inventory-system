@@ -9,6 +9,7 @@ import { ImageZoom } from "../ui/image-zoom";
 import React, { useCallback, useState } from "react";
 import { Skeleton } from "@monashautomation/ui/skeleton";
 import { Badge } from "@monashautomation/ui/badge";
+import { ItemLink } from "@/components/item-link";
 
 interface CartDialogItemProps {
   item: CartItem;
@@ -40,11 +41,11 @@ export const CartDialogItem = React.memo(
 
     return (
       <div
-        className={`flex w-full min-h-10 items-center rounded-md justify-between gap-3 p-2 hover:bg-muted transition-colors ${invalidReason ? "border border-destructive/50 bg-destructive/5" : ""}`}
+        className={`flex w-full min-h-10 items-center justify-between gap-3 rounded-md p-1 ${invalidReason ? "border border-destructive/50 bg-danger-bg" : ""}`}
       >
         {/* Left Section - Image + Name */}
-        <div className="flex gap-3 items-center flex-shrink-0">
-          <div className="aspect-square h-12 border rounded-lg overflow-hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="aspect-square h-12 shrink-0 overflow-hidden rounded-lg border bg-muted">
             {item.image && (
               <>
                 {isImgLoading && (
@@ -66,11 +67,20 @@ export const CartDialogItem = React.memo(
               </>
             )}
           </div>
-          <div className="flex flex-col text-left truncate">
-            <span className="text-sm font-medium truncate">{item.name}</span>
-            <span className="text-xs text-muted-foreground">{item.serial}</span>
+          <div className="flex min-w-0 flex-col text-left">
+            <ItemLink
+              id={item.id}
+              name={item.name}
+              className="truncate text-sm"
+            />
+            <span className="font-mono text-xs text-muted-foreground">
+              {item.serial}
+              {item.location?.name ? (
+                <span className="font-sans"> · {item.location.name}</span>
+              ) : null}
+            </span>
             {invalidReason && (
-              <Badge variant="destructive" className="mt-1 w-fit text-xs">
+              <Badge variant="danger" className="mt-1">
                 {invalidReason}
               </Badge>
             )}
@@ -78,7 +88,7 @@ export const CartDialogItem = React.memo(
         </div>
 
         {/* Right Section - Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {item.consumable && (
             <FormField
               control={form.control}
@@ -102,9 +112,11 @@ export const CartDialogItem = React.memo(
           )}
 
           <Button
+            type="button"
             variant="ghost"
             size="icon"
             className="hover:bg-destructive/10"
+            aria-label={`Remove ${item.name} from your cart`}
             onClick={() => removeItem(item.id)}
           >
             <Trash2 className="text-destructive" size={18} />

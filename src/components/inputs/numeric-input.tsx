@@ -37,6 +37,7 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       prefix,
       value: controlledValue,
       className,
+      onBlur,
       ...props
     },
     ref,
@@ -49,21 +50,31 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       controlledValue ?? defaultValue,
     );
 
+    // Every change goes through here, so the stepper buttons, arrow keys and the
+    // clamp on blur tell the form too (they used to change only what was shown).
+    const commit = useCallback(
+      (next: number | undefined) => {
+        setValue(next);
+        onValueChange?.(next);
+      },
+      [onValueChange],
+    );
+
     const handleIncrement = useCallback(() => {
-      setValue((prev) =>
-        prev === undefined
-          ? (stepper ?? 1)
-          : Math.min(prev + (stepper ?? 1), max),
+      commit(
+        value === undefined
+          ? Math.max(stepper ?? 1, min)
+          : Math.min(value + (stepper ?? 1), max),
       );
-    }, [stepper, max]);
+    }, [commit, value, stepper, min, max]);
 
     const handleDecrement = useCallback(() => {
-      setValue((prev) =>
-        prev === undefined
-          ? -(stepper ?? 1)
-          : Math.max(prev - (stepper ?? 1), min),
+      commit(
+        value === undefined
+          ? Math.max(-(stepper ?? 1), min)
+          : Math.max(value - (stepper ?? 1), min),
       );
-    }, [stepper, min]);
+    }, [commit, value, stepper, min]);
 
     useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -92,30 +103,25 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       }
     }, [controlledValue]);
 
-    const handleChange = (values: {
-      value: string;
-      floatValue: number | undefined;
-    }) => {
+    const handleChange = (
+      values: { value: string; floatValue: number | undefined },
+      sourceInfo: { source: string },
+    ) => {
+      // Our own commit() already reported programmatic changes.
+      if (sourceInfo.source !== "event") return;
       const newValue = values.floatValue ?? undefined;
       setValue(newValue);
-
-      if (onValueChange) {
-        onValueChange(newValue);
-      }
+      onValueChange?.(newValue);
     };
 
     const handleBlur = () => {
-      if (value !== undefined) {
-        if (value < min) {
-          setValue(min);
-        } else if (value > max) {
-          setValue(max);
-        }
+      if (value === undefined) {
+        // Field left empty: fall back to the smallest allowed value.
+        if (Number.isFinite(min)) commit(min);
         return;
       }
-
-      // Field left empty, set to min
-      setValue(min);
+      if (value < min) commit(min);
+      else if (value > max) commit(max);
     };
 
     return (
@@ -128,7 +134,10 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
           fixedDecimalScale={fixedDecimalScale}
           allowNegative={min < 0}
           valueIsNumericString
-          onBlur={handleBlur}
+          onBlur={(e) => {
+            handleBlur();
+            onBlur?.(e);
+          }}
           max={max}
           min={min}
           suffix={suffix}

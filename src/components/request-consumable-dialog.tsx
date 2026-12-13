@@ -24,7 +24,11 @@ type GetItemOutput = inferProcedureOutput<
 >["items"][number];
 
 interface RequestConsumableDialogProps {
-  item: GetItemOutput;
+  /** Any item with a consumable (from item.list or item.get). */
+  item: {
+    name: GetItemOutput["name"];
+    consumable: { id: string; available: number; total: number } | null;
+  };
   onClose: () => void;
 }
 
@@ -290,7 +294,7 @@ function SupplierOption({
       <div className="flex flex-col min-w-0">
         <span className="flex items-center gap-1 font-medium">
           {badge === "primary" && (
-            <Star className="size-3 fill-amber-400 text-amber-400" />
+            <Star className="size-3 fill-warning text-warning" />
           )}
           {title}
         </span>

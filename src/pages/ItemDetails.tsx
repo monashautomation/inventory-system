@@ -1,5 +1,5 @@
 import { validate as isValidUUID } from "uuid";
-import { useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -32,7 +32,10 @@ import {
   ArrowRightToLine,
   ShoppingCart,
   Link2,
+  PackagePlus,
 } from "lucide-react";
+import { Dialog } from "@monashautomation/ui/dialog";
+import { RequestConsumableDialog } from "@/components/request-consumable-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +44,15 @@ import {
 } from "@monashautomation/ui/dropdown-menu";
 import { ItemStatusBadge } from "@/components/data-table/item-status-badge";
 import { getLoanState } from "@/lib/loan";
+import {
+  formatDate,
+  formatDateTime,
+  formatDaysAgo,
+  formatMoney,
+  MOVEMENT_LABEL,
+  movementKind,
+  plural,
+} from "@/lib/format";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,32 +79,33 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   const [isUploading, setIsUploading] = useState(false);
   const [showGroupDialog, setShowGroupDialog] = useState(false);
   const [showDeleteGroupDialog, setShowDeleteGroupDialog] = useState(false);
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
   const [isApplyingToGroup, setIsApplyingToGroup] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Use effectiveId for your logic
+  const navigate = useNavigate();
+  const validId = !!itemId && isValidUUID(itemId);
+  const safeId = validId ? itemId : "";
 
-  if (!itemId || !isValidUUID(itemId)) {
-    return (
-      <ErrorPage title="Invalid Item ID" message="Your item ID is invalid." />
-    );
-  }
-
+  // Hooks run before any early return (React needs the same order every render).
   const { data: qrData, isLoading: qrIsLoading } = trpc.qr.generateUrl.useQuery(
-    {
-      id: itemId,
-    },
+    { id: safeId },
+    { enabled: validId },
   );
-  const { data, isLoading, error, refetch } = trpc.item.get.useQuery({
-    id: itemId,
-  });
+  const { data, isLoading, error, refetch } = trpc.item.get.useQuery(
+    { id: safeId },
+    { enabled: validId },
+  );
 
   const { data: imageUrl, refetch: refetchImage } =
-    trpc.item.getImageUrl.useQuery({ id: itemId }, { enabled: !!data?.image });
+    trpc.item.getImageUrl.useQuery(
+      { id: safeId },
+      { enabled: validId && !!data?.image },
+    );
 
   const { data: siblingCount } = trpc.item.countByName.useQuery(
-    { id: itemId },
-    { enabled: !!data },
+    { id: safeId },
+    { enabled: validId && !!data },
   );
 
   const utils = trpc.useUtils();
@@ -105,17 +118,26 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   };
   const checkoutMut = trpc.item.checkoutCart.useMutation({
     onSuccess: async () => {
-      toast.success("Checked out. It is now on loan to you.");
+      toast.success("Borrowed. It's on loan to you now.", {
+        description: "Return it from My loans when you're done.",
+        action: { label: "My loans", onClick: () => void navigate("/checkin") },
+      });
       await afterLoanChange();
     },
-    onError: (err) => toast.error(`Could not check out: ${err.message}`),
+    onError: (err) =>
+      toast.error("Could not borrow this item.", { description: err.message }),
   });
   const checkinMut = trpc.item.checkinCart.useMutation({
     onSuccess: async () => {
-      toast.success("Checked in. Thanks for returning it.");
+      toast.success("Returned. Thanks!", {
+        description: data?.location?.name
+          ? `Please put it back at ${data.location.name}.`
+          : undefined,
+      });
       await afterLoanChange();
     },
-    onError: (err) => toast.error(`Could not check in: ${err.message}`),
+    onError: (err) =>
+      toast.error("Could not return this item.", { description: err.message }),
   });
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,7 +184,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
       });
       if (!res.ok) throw new Error("Failed to apply image to group");
       const result = (await res.json()) as { updated: number };
-      toast.success(`Image applied to ${result.updated} other item(s).`);
+      toast.success(`Image added to ${plural(result.updated, "other unit")}.`);
     } catch {
       toast.error("Failed to apply image to group.");
     } finally {
@@ -201,7 +223,9 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
       });
       if (!res.ok) throw new Error("Failed to remove image from group");
       const result = (await res.json()) as { updated: number };
-      toast.success(`Image removed from ${result.updated} other item(s).`);
+      toast.success(
+        `Image removed from ${plural(result.updated, "other unit")}.`,
+      );
     } catch {
       toast.error("Failed to remove image from group.");
     } finally {
@@ -215,6 +239,15 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
     callback?.();
   };
 
+  if (!validId || !itemId) {
+    return (
+      <ErrorPage
+        title="This link doesn't point to an item"
+        message="Check the link, or find the item in Assets."
+      />
+    );
+  }
+
   if (isLoading || isPending) {
     return (
       <div className="py-10 flex justify-center">
@@ -224,13 +257,18 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   }
 
   if (error) {
-    return <ErrorPage title="Error Finding Item" message={error.message} />;
+    return (
+      <ErrorPage
+        title="Could not load this item"
+        message="Check your connection and try again."
+      />
+    );
   }
   if (!data) {
     return (
       <ErrorPage
-        title="Could Not Find Item"
-        message="The item you are looking for does not exist anymore."
+        title="Item not found"
+        message="It may have been removed. Find it in Assets instead."
       />
     );
   }
@@ -244,13 +282,13 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   const isAdmin = session?.user.role === "admin";
   const canCheckOut = !data.consumable && loanState === "stored";
   const canCheckIn = !data.consumable && loanState === "loaned" && heldByMe;
-  const recentRecords = (data.ItemRecords ?? [])
+  const allRecords = (data.ItemRecords ?? [])
     .slice()
     .sort(
       (a, b) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    )
-    .slice(0, 5);
+    );
+  const recentRecords = allRecords.slice(0, 5);
 
   return (
     <div className="@container p-2 max-w-6xl mx-auto space-y-2">
@@ -261,9 +299,11 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           <CardHeader className="flex flex-col @md:flex-row @md:items-start @md:justify-between gap-4">
             <div className="space-y-2">
               <div>
-                <CardTitle className="text-2xl">{data?.name}</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {data?.serial}
+                <CardTitle className="text-2xl break-words">
+                  {data?.name}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground break-words">
+                  <span className="font-mono">{data?.serial}</span>
                   {data?.location?.name ? ` · ${data.location.name}` : ""}
                 </p>
               </div>
@@ -273,7 +313,8 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                 latestRecord?.actionBy &&
                 !heldByMe ? (
                   <span className="text-sm text-muted-foreground">
-                    with {latestRecord.actionBy.name}
+                    with {latestRecord.actionBy.name}, borrowed{" "}
+                    {formatDaysAgo(latestRecord.createdAt)}
                   </span>
                 ) : null}
               </div>
@@ -307,7 +348,13 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                   disabled={checkoutMut.isPending}
                 >
                   <ShoppingCart />
-                  {checkoutMut.isPending ? "Checking out..." : "Check out"}
+                  {checkoutMut.isPending ? "Borrowing…" : "Borrow"}
+                </Button>
+              )}
+              {data.consumable && (
+                <Button onClick={() => setIsRequestOpen(true)}>
+                  <PackagePlus />
+                  Request more
                 </Button>
               )}
               {canCheckIn && (
@@ -316,7 +363,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                   disabled={checkinMut.isPending}
                 >
                   <ArrowRightToLine />
-                  {checkinMut.isPending ? "Checking in..." : "Check in"}
+                  {checkinMut.isPending ? "Returning…" : "Return"}
                 </Button>
               )}
 
@@ -365,50 +412,91 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Basic Information */}
+            {loanState === "loaned" && !heldByMe ? (
+              <p className="rounded-md bg-info-bg px-3 py-2 text-sm text-info">
+                Need it? Ask {latestRecord?.actionBy?.name ?? "whoever has it"}{" "}
+                when they&rsquo;ll be done, or look for another unit in Assets.
+              </p>
+            ) : isLabUse ? (
+              <p className="rounded-md bg-muted px-3 py-2 text-sm">
+                This one stays in the lab, so it can&rsquo;t be borrowed. Use it
+                there.
+              </p>
+            ) : null}
             <Section title="Details">
-              <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-3">
-                <InfoRow label="ID" value={data?.id} />
+              <dl className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-3">
                 <InfoRow
-                  label="Location"
-                  value={data?.location?.name ?? "N/A"}
+                  label="Serial"
+                  value={<span className="font-mono">{data.serial}</span>}
+                />
+                <InfoRow
+                  label="Kept at"
+                  value={data?.location?.name ?? "No location set"}
                 />
                 {isInUse && latestRecord?.actionBy && (
                   <InfoRow
-                    label="Loaned To"
-                    value={latestRecord.actionBy.name}
+                    label="On loan to"
+                    value={`${latestRecord.actionBy.name} (since ${formatDate(latestRecord.createdAt)})`}
                   />
                 )}
-                <InfoRow label="Cost" value={`$${data?.cost}`} />
-              </div>
+                {data.consumable ? (
+                  <InfoRow
+                    label="In stock"
+                    value={`${data.consumable.available} of ${data.consumable.total}${data.consumable.minStock ? ` (reorder at ${data.consumable.minStock})` : ""}`}
+                  />
+                ) : null}
+                {data.cost ? (
+                  <InfoRow label="Value" value={formatMoney(data.cost)} />
+                ) : null}
+              </dl>
             </Section>
 
-            {/* Recent loan history */}
-            {!data.consumable && (
-              <Section title="History">
-                {recentRecords.length ? (
-                  <ul className="mt-2 divide-y text-sm">
-                    {recentRecords.map((r) => (
-                      <li
-                        key={r.id}
-                        className="flex items-center justify-between gap-3 py-1.5"
-                      >
-                        <span>
-                          {r.loaned ? "Checked out" : "Returned"} by{" "}
-                          {r.actionBy?.name ?? "someone"}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {new Date(r.createdAt).toLocaleDateString()}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    No loans yet.
-                  </p>
-                )}
-              </Section>
-            )}
+            {/* Recent history, with the full list one tap away */}
+            <Section title="History">
+              {recentRecords.length ? (
+                <ul className="mt-2 divide-y divide-border text-sm">
+                  {recentRecords.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5"
+                    >
+                      <span className="min-w-0">
+                        {
+                          MOVEMENT_LABEL[
+                            movementKind({ loaned: r.loaned, item: data })
+                          ]
+                        }
+                        {data.consumable ? ` ${r.quantity}` : ""} by{" "}
+                        {r.actionBy?.name ?? "someone"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {formatDate(r.createdAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {data.consumable
+                    ? "No one has taken any yet."
+                    : "No one has borrowed it yet."}
+                </p>
+              )}
+              {allRecords.length > 0 ? (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="mt-1 h-auto px-0"
+                  asChild
+                >
+                  <Link to={`/activity?item=${itemId}`}>
+                    {allRecords.length > recentRecords.length
+                      ? `See all ${allRecords.length} records`
+                      : "Open in Activity"}
+                  </Link>
+                </Button>
+              ) : null}
+            </Section>
 
             {/* Tags */}
             <Section title="Tags">
@@ -420,55 +508,20 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                     </Badge>
                   ))
                 ) : (
-                  <span className="text-muted-foreground">
-                    No tags assigned
+                  <span className="text-sm text-muted-foreground">
+                    No tags.
                   </span>
                 )}
               </div>
             </Section>
 
-            {/* Combined Consumable & Additional Info Section */}
-            <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6">
-              {/* Consumable Info */}
-              {data?.consumable && (
-                <Section title="Consumable Info">
-                  <div className="space-y-2">
-                    <InfoRow
-                      label="Available Stock"
-                      value={data.consumable.available}
-                    />
-                    <InfoRow
-                      label="Total Quantity"
-                      value={data.consumable.total}
-                    />
-                  </div>
-                </Section>
-              )}
-
-              {/* Additional Info (fills empty space) 
-                            <Section title="Additional Information">
-                                <div className="space-y-2">
-                                    <InfoRow label="Category" value={data?.category ?? 'N/A'} />
-                                    <InfoRow label="Notes" value={data?.notes ?? 'None'} />
-                                </div>
-                            </Section>*/}
-            </div>
             {/* Notes */}
             <ItemNotes itemId={itemId} data={data} onSaved={refetch} />
 
-            {/* Timestamps */}
-            <Section title="Timestamps">
-              <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-3">
-                <InfoRow
-                  label="Created At"
-                  value={new Date(data.createdAt).toLocaleString()}
-                />
-                <InfoRow
-                  label="Last Updated"
-                  value={new Date(data.updatedAt).toLocaleString()}
-                />
-              </div>
-            </Section>
+            <p className="text-xs text-muted-foreground">
+              Added {formatDate(data.createdAt)} · Last changed{" "}
+              {formatDate(data.updatedAt)}
+            </p>
           </CardContent>
         </Card>
 
@@ -476,7 +529,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           {/* Sidebar - QR code and label printing */}
           <Card className="h-fit">
             <CardHeader>
-              <CardTitle className="text-base">QR code</CardTitle>
+              <CardTitle className="text-base">Label</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center gap-3">
               {qrIsLoading || !qrData ? (
@@ -518,7 +571,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           {session?.user.role === "admin" && data.consumable && (
             <Card>
               <CardHeader>
-                <CardTitle>Restock</CardTitle>
+                <CardTitle className="text-base">Restock</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col items-center">
                 <RestockForm item={data} callback={onRestock} />
@@ -547,6 +600,8 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
               <AdminRevokeCard
                 itemId={itemId}
                 targetUserId={latestRecord.actionByUserId}
+                holderName={latestRecord.actionBy?.name}
+                itemName={data.name}
                 onSuccess={async () => {
                   await refetch();
                   callback?.();
@@ -555,6 +610,15 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
             )}
         </div>
       </div>
+
+      <Dialog open={isRequestOpen} onOpenChange={setIsRequestOpen}>
+        {isRequestOpen && data.consumable ? (
+          <RequestConsumableDialog
+            item={data}
+            onClose={() => setIsRequestOpen(false)}
+          />
+        ) : null}
+      </Dialog>
 
       <AlertDialog
         open={showDeleteGroupDialog}
@@ -582,7 +646,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
               }}
               disabled={isApplyingToGroup}
             >
-              {isApplyingToGroup ? "Removing..." : "Yes, remove from all"}
+              {isApplyingToGroup ? "Removing…" : "Yes, remove from all"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -610,7 +674,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
               }}
               disabled={isApplyingToGroup}
             >
-              {isApplyingToGroup ? "Applying..." : "Yes, apply to all"}
+              {isApplyingToGroup ? "Applying…" : "Yes, apply to all"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -640,7 +704,7 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
       onSaved();
     },
     onError: (err) => {
-      toast.error(`Failed to save note: ${err.message}`);
+      toast.error("Could not save the note.", { description: err.message });
     },
   });
 
@@ -662,14 +726,15 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
     <Section title="Notes">
       <div className="space-y-2">
         <p className="text-xs text-muted-foreground">
-          Notes are visible to all users.
+          Anyone signed in can read and edit these notes.
         </p>
         {editing ? (
           <div className="space-y-2">
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Add a note..."
+              aria-label="Notes"
+              placeholder="e.g. Battery holds about 2 hours; charger is in the bag."
               className="min-h-[80px] resize-y"
               maxLength={2000}
             />
@@ -680,7 +745,7 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
                 disabled={updateNote.isPending}
               >
                 <Check className="h-3.5 w-3.5 mr-1" />
-                Save
+                {updateNote.isPending ? "Saving…" : "Save note"}
               </Button>
               <Button
                 size="sm"
@@ -696,7 +761,7 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
         ) : (
           <div className="space-y-1">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm whitespace-pre-wrap">
+              <p className="min-w-0 text-sm whitespace-pre-wrap break-words">
                 {data.notes ?? (
                   <span className="text-muted-foreground italic">
                     No notes yet.
@@ -710,13 +775,13 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
                 onClick={handleEdit}
               >
                 <Pencil className="h-3.5 w-3.5 mr-1" />
-                Edit
+                {data.notes ? "Edit note" : "Add note"}
               </Button>
             </div>
             {data.notesUpdatedBy && data.notesUpdatedAt && (
               <p className="text-xs text-muted-foreground">
                 Last edited by {data.notesUpdatedBy.name} on{" "}
-                {new Date(data.notesUpdatedAt).toLocaleString()}
+                {formatDateTime(data.notesUpdatedAt)}
               </p>
             )}
           </div>
@@ -748,9 +813,9 @@ const InfoRow = ({
   label: string;
   value: React.ReactNode;
 }) => (
-  <div>
-    <p className="text-sm text-muted-foreground">{label}</p>
-    <p>{value}</p>
+  <div className="min-w-0">
+    <dt className="text-sm text-muted-foreground">{label}</dt>
+    <dd className="break-words">{value}</dd>
   </div>
 );
 

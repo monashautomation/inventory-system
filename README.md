@@ -13,7 +13,7 @@ Both are launched from [Authentik](https://goauthentik.io/), which is also the o
 
 - **Asset Management**: Track items with serial numbers, locations, images, tags, and cost
 - **Consumables**: Monitor available and total quantities, restock, and track suppliers
-- **Loans**: Cart-based checkout, check-in, and a full per-item transaction history
+- **Loans**: Borrow through a cart (or straight from an item page), return from My loans, and a full per-item history in Activity
 - **Restock Requests**: Members request consumables; admins mark them Ordered, Received or Cancelled (with notifications)
 - **QR Codes**: Generate item labels and scan QR codes for quick lookup, checkout and return
 - **Location Hierarchy and Tags**: Nested locations, color-coded tags and tag groups
@@ -64,7 +64,7 @@ Every item has a QR code that opens that item's page, so a phone camera or the i
 
 **Scanning with a phone.** Point the normal camera app at a label and tap the link. If you are signed in you land on the item page: name, serial, location, tags, whether it is in storage or on loan (and with whom), notes, cost and, for consumables, the quantity. If you are signed out you are sent to the Authentik sign-in page first, and the scanned path is carried along as `redirectTo`. A QR only ever opens a page behind sign-in, so a label on a shelf exposes no data.
 
-**Scanning inside the app.** Check-in (**Scan QR**) and the kiosk use the device camera through the ZXing library. They read the id from the `qr` path segment (or the last segment), so they keep working even if the domain changes.
+**Scanning inside the app.** My loans and the cart (**Scan QR**) and the kiosk use the device camera through the ZXing library. They read the id from the `qr` path segment (or the last segment), so they keep working even if the domain changes.
 
 **Printing labels.** On an item page, pick a label type (standard, small or cable) and a quantity, then **Print**. The app sends the item to the label-printer server at `PRINTER_URL` (authorised with `PRINTER_TOKEN`), which builds and prints the sticker from the item's id, name and serial. The QR shown on the page is rendered at the highest error-correction level (H), so a scuffed or partly covered code still scans. The label-printer server builds its own QR from the item id it is sent, so configure it with the same base URL as `QR_BASE_URL`; this app does not pass the URL to it.
 
@@ -79,10 +79,10 @@ Every item has a QR code that opens that item's page, so a phone camera or the i
 
 ## Key workflows
 
-1. **Borrow:** find an item in Assets (or scan it), add it to the cart, check out. Admins can also check items out on a member's behalf. Every movement is stored as an `ItemRecord`.
-2. **Return:** Check-in lists your loans; select them or scan their QR codes, then check in.
+1. **Borrow:** find an item in Assets (or scan it), add it to the cart, then **Borrow**; or press **Borrow** on the item page. Admins can **lend to a member** from the item page. Every movement is stored as an `ItemRecord`.
+2. **Return:** My loans lists what you have, when you borrowed it and where it goes back; tick or scan them, then **Return**. Admins can **mark as returned** for someone.
 3. **Restock:** a member requests a consumable; an admin marks it Ordered, then Received (with the quantity actually received) or Cancelled with a reason. The requester is notified and each step is written to the audit log. The Admin overview shows low stock against each consumable's minimum.
-4. **Kiosk:** on a shared terminal a student enters their ID, scans items to check them out or in, and can log after-hours lab access with a supervisor.
+4. **Kiosk:** on a shared terminal a student enters their ID, scans items to borrow or return them, and can log after-hours lab access with a supervisor.
 
 ## Routes
 

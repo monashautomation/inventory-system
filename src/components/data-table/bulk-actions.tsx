@@ -188,7 +188,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onClick={handleBulkAddToCart}
-              className="text-green-600 hover:!text-green-600 hover:!bg-green-100"
+              className="text-success hover:!text-success hover:!bg-success-bg"
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
               Add to Cart
@@ -203,7 +203,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => setDeleteConfirmOpen(true)}
-                  className="text-red-600 hover:!text-red-600 hover:!bg-red-100"
+                  className="text-danger hover:!text-danger hover:!bg-danger-bg"
                   disabled={bulkDeleteMut.isPending}
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -214,7 +214,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleBulkRemoveFromCart}
-              className="text-orange-600 hover:!text-orange-600 hover:!bg-orange-100"
+              className="text-warning hover:!text-warning hover:!bg-warning-bg"
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
               Remove from Cart

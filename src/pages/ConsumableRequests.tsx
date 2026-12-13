@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { RequestStatus } from "@/components/request-status";
+import { REQUEST_STATUS } from "@/lib/request-status";
+import { ItemLink } from "@/components/item-link";
 import { trpc } from "@/client/trpc";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Button } from "@monashautomation/ui/button";
-import { Badge } from "@monashautomation/ui/badge";
 import { Label } from "@monashautomation/ui/label";
 import {
   Select,
@@ -56,33 +58,6 @@ const STATUSES: RequestStatusType[] = [
   "RECEIVED",
   "CANCELLED",
 ];
-
-const statusVariant: Record<
-  RequestStatusType,
-  { label: string; className: string }
-> = {
-  PENDING: {
-    label: "Pending",
-    className: "bg-amber-500/15 text-amber-700 dark:text-amber-200",
-  },
-  ORDERED: {
-    label: "Ordered",
-    className: "bg-blue-500/15 text-blue-700 dark:text-blue-200",
-  },
-  RECEIVED: {
-    label: "Received",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    className: "bg-muted text-muted-foreground",
-  },
-};
-
-function StatusBadge({ status }: { status: RequestStatusType }) {
-  const v = statusVariant[status];
-  return <Badge className={v.className}>{v.label}</Badge>;
-}
 
 export default function ConsumableRequests() {
   const { data: session, isPending } = authClient.useSession();
@@ -143,7 +118,7 @@ export default function ConsumableRequests() {
   return (
     <div className="container mx-auto py-3 p-6 md:p-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">Consumable Requests</h1>
+        <h1 className="text-3xl font-bold">Restock requests</h1>
         <p className="text-muted-foreground">
           Review pending requests, mark ordered, and confirm receipts.
         </p>
@@ -165,7 +140,7 @@ export default function ConsumableRequests() {
             <SelectItem value="ALL">All</SelectItem>
             {STATUSES.map((s) => (
               <SelectItem key={s} value={s}>
-                {statusVariant[s].label}
+                {REQUEST_STATUS[s].label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -216,7 +191,14 @@ export default function ConsumableRequests() {
                 return (
                   <TableRow key={r.id}>
                     <TableCell className="font-medium">
-                      {r.consumable.item?.name ?? "Unknown"}
+                      {r.consumable.item ? (
+                        <ItemLink
+                          id={r.consumable.item.id}
+                          name={r.consumable.item.name}
+                        />
+                      ) : (
+                        "Removed item"
+                      )}
                     </TableCell>
                     <TableCell>
                       {r.fulfilledQty != null && r.fulfilledQty !== r.quantity
@@ -250,7 +232,7 @@ export default function ConsumableRequests() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <StatusBadge status={r.status} />
+                      <RequestStatus status={r.status} />
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {ageDays === 0 ? "today" : `${ageDays}d`}
@@ -302,7 +284,7 @@ export default function ConsumableRequests() {
                           </Button>
                         )}
                         {r.status === "RECEIVED" && (
-                          <CheckCircle2 className="size-4 text-emerald-500" />
+                          <CheckCircle2 className="size-4 text-success" />
                         )}
                       </div>
                     </TableCell>
@@ -360,7 +342,7 @@ export default function ConsumableRequests() {
               className=""
             />
             {receiveTarget && fulfilled !== receiveTarget.quantity && (
-              <p className="text-xs text-amber-600">
+              <p className="text-xs text-warning">
                 Differs from requested ({receiveTarget.quantity}).
               </p>
             )}
