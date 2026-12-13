@@ -45,6 +45,8 @@ import { mountTamarinRoutes } from "@/server/lib/tamarin";
 import { mountExternalApiRoutes } from "./external-api";
 import { mountDashRoutes } from "@/server/lib/dash/routes";
 import { startMemberSyncScheduler } from "@/server/lib/member-sync";
+import { mountSliceRoutes } from "@/server/lib/slicing/routes";
+import { bambuddySlicer } from "@/server/lib/bambuddySlicing";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -864,6 +866,35 @@ app.get("/api/print-queue/upload-status/:jobId", async (c) => {
         throw new HTTPException(404, { message: "Upload job not found" });
 
     return c.json(job);
+});
+
+// ─── Server-side slicing through Bambuddy's slicer pipelines ─────────────────
+// Where admins add recipes: only an explicitly public Bambuddy address, and only
+// shown to admins. The internal BAMBUDDY_ENDPOINT never reaches the browser.
+const bambuddyPublicUrl = (() => {
+    const raw = process.env.BAMBUDDY_PUBLIC_URL?.trim().replace(/\/$/, "");
+    if (!raw) return null;
+    try {
+        const url = new URL(raw);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.toString().replace(/\/$/, "") : null;
+    } catch {
+        return null;
+    }
+})();
+mountSliceRoutes(app, {
+    getUser: async (req) => {
+        const session = await auth.api.getSession({ headers: req.headers });
+        if (!session?.user?.id) return null;
+        return { id: session.user.id, name: session.user.name, role: session.user.role };
+    },
+    prisma,
+    slicer: bambuddySlicer,
+    uploadArchive: (filename, bytes) => uploadBambuddyArchive(filename, bytes),
+    archiveNameTaken: async (candidate) => {
+        const matches = await searchBambuddyArchives(candidate);
+        return matches.some((a) => a.filename === candidate);
+    },
+    recipesAdminUrl: bambuddyPublicUrl ? `${bambuddyPublicUrl}/settings?tab=queue&sub=pipelines` : null,
 });
 
 // ─── Tamarin SDK routes (Notion + Discord) ───────────────────────────────────

@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatDaysAgo,
   formatMoney,
+  formatPrintTime,
   movementKind,
   plural,
 } from "@/lib/format";
@@ -81,5 +82,17 @@ describe("movementKind", () => {
     expect(
       movementKind({ loaned: false, item: { consumable: { id: "c" } } }),
     ).toBe("taken");
+  });
+});
+
+describe("formatPrintTime", () => {
+  it("shows hours and minutes", () => {
+    expect(formatPrintTime(5460)).toBe("1 h 31 min");
+    expect(formatPrintTime(7200)).toBe("2 h");
+  });
+
+  it("shows minutes, and never zero", () => {
+    expect(formatPrintTime(42 * 60)).toBe("42 min");
+    expect(formatPrintTime(5)).toBe("1 min");
   });
 });

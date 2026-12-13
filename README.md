@@ -25,7 +25,7 @@ Both are launched from [Authentik](https://goauthentik.io/), which is also the o
 
 ### Printing
 
-- **Print Queue**: Upload a 3MF, pick a printer or model, map AMS filaments and queue it on Bambu printers through BamBuddy
+- **Print Queue**: Upload a sliced .gcode.3mf, or an STL/3MF to slice on the server with a recipe (a Bambuddy slicer pipeline), then pick a printer or model, map AMS filaments and queue it on Bambu printers through BamBuddy
 - **Send G-code**: Upload, hash, archive and dispatch G-code to configured Prusa printers, with extension and size validation (Bambu jobs go through the Print Queue)
 - **My prints**: Your queued and sent jobs with status, plus reprint for stored files
 - **Monitor and Cameras**: Live telemetry, pause/resume/cancel, AMS spool assignment, build-plate clearing and print ratings, and a webcam wall
@@ -189,6 +189,9 @@ S3_SECRET_ACCESS_KEY="password123"
 # Bambu printers via BamBuddy
 BAMBUDDY_ENDPOINT=""
 BAMBUDDY_API_KEY=""
+BAMBUDDY_USERNAME=""                   # Inventory's own Bambuddy account: uploads and slicing
+BAMBUDDY_PASSWORD=""
+BAMBUDDY_PUBLIC_URL=""                 # optional: Bambuddy's address people can open; admins get a link to add slicing recipes
 
 # Label printer server (item QR labels)
 PRINTER_URL="http://localhost:6767/printer"
