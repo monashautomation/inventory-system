@@ -1,11 +1,17 @@
 import type { AppRouter } from "@/server/api/routers/_app";
 import type { inferProcedureOutput } from "@trpc/server";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Skeleton } from "@monashautomation/ui/skeleton";
 import { ImageZoom } from "@/components/ui/image-zoom";
 import { Checkbox } from "@monashautomation/ui/checkbox";
 import type { UseFormReturn } from "react-hook-form";
-import { FormControl, FormField, FormItem, FormLabel } from "@monashautomation/ui/form";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@monashautomation/ui/form";
 import { NumberInput } from "../inputs/numeric-input";
 import { Package } from "lucide-react";
 import { Badge } from "@monashautomation/ui/badge";
@@ -113,7 +119,12 @@ export default function CheckinItem({ record, form }: CheckinItemProps) {
                 {/* Item Details */}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <h3 className="truncate font-semibold text-foreground">
-                    {record?.item.name}
+                    <Link
+                      to={`/item/${record.itemId}`}
+                      className="hover:underline focus-visible:underline"
+                    >
+                      {record?.item.name}
+                    </Link>
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     Serial: {record?.item.serial}

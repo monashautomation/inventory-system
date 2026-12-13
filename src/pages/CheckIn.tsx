@@ -117,8 +117,10 @@ export default function CheckIn() {
       {/* Header Section */}
       <div className="border-b">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-left">Check In</h1>
-          <p className="text-muted-foreground">Return your loaned items</p>
+          <h1 className="text-3xl font-bold text-left">My loans</h1>
+          <p className="text-muted-foreground">
+            Everything checked out to you. Select items to return them.
+          </p>
         </div>
       </div>
 
@@ -130,9 +132,10 @@ export default function CheckIn() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold">
-                  Your Loaned Items
+                  Checked out to you
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    ({safeLoanedItems.length} items)
+                    ({safeLoanedItems.length}{" "}
+                    {safeLoanedItems.length === 1 ? "item" : "items"})
                   </span>
                 </h2>
                 <QRScanner
@@ -162,9 +165,9 @@ export default function CheckIn() {
                       <path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z" />
                       <path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8" />
                     </svg>
-                    <h3 className="mb-1 font-semibold">No items loaned</h3>
+                    <h3 className="mb-1 font-semibold">Nothing checked out</h3>
                     <p className="text-sm text-muted-foreground">
-                      You don't have any items currently loaned out.
+                      Items you borrow show up here until you return them.
                     </p>
                   </div>
                 </Card>
@@ -208,7 +211,7 @@ export default function CheckIn() {
                     disabled={selectedCount === 0}
                     size="lg"
                   >
-                    Check In Items
+                    Return selected
                   </Button>
                 </div>
               </div>

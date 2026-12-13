@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@monashautomation/ui/form";
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { trpc } from "@/client/trpc";
 function getItemInvalidReason(
@@ -177,7 +178,7 @@ export default function Cart() {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Clear Shopping Cart?</AlertDialogTitle>
+                    <AlertDialogTitle>Clear your cart?</AlertDialogTitle>
                     <AlertDialogDescription>
                       This will remove all {items.length} items from your cart.
                       This action cannot be undone.
@@ -206,11 +207,15 @@ export default function Cart() {
             <div className="mx-auto w-24 h-24 rounded-full bg-muted flex items-center justify-center mb-6">
               <PackageOpen className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold mb-2">Your cart is empty</h3>
+            <h3 className="text-xl font-semibold mb-2">
+              Nothing to borrow yet
+            </h3>
             <p className="text-muted-foreground mb-6">
-              Looks like you haven't added anything to your cart yet
+              Add equipment from Assets, then check it out here.
             </p>
-            <Button size="lg">Continue Shopping</Button>
+            <Button size="lg" asChild>
+              <Link to="/assets">Browse assets</Link>
+            </Button>
           </div>
         ) : (
           /* Items List */

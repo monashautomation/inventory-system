@@ -61,8 +61,9 @@ const inventoryHome: NavItem = {
   exact: true,
 };
 const assets: NavItem = { title: "Assets", url: "/assets", icon: Box };
+// Everything checked out to you, returned from the same page.
 const checkIn: NavItem = {
-  title: "Check in",
+  title: "My loans",
   url: "/checkin",
   icon: ArrowRightToLine,
 };

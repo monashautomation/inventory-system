@@ -1,6 +1,11 @@
 import { validate as isValidUUID } from "uuid";
 import { useParams } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 import { Badge } from "@monashautomation/ui/badge";
 import { QRCodeCanvas } from "qrcode.react";
 import { trpc } from "@/client/trpc";
@@ -248,11 +253,12 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
     .slice(0, 5);
 
   return (
-    <div className="p-2 max-w-6xl mx-auto space-y-2">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="@container p-2 max-w-6xl mx-auto space-y-2">
+      {/* Laid out by the space it gets (it also opens in the narrow item panel), not the window. */}
+      <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
         {/* Main Content Card */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <Card className="min-w-0 @3xl:col-span-2">
+          <CardHeader className="flex flex-col @md:flex-row @md:items-start @md:justify-between gap-4">
             <div className="space-y-2">
               <div>
                 <CardTitle className="text-2xl">{data?.name}</CardTitle>
@@ -360,7 +366,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           <CardContent className="space-y-6">
             {/* Basic Information */}
             <Section title="Details">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+              <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-3">
                 <InfoRow label="ID" value={data?.id} />
                 <InfoRow
                   label="Location"
@@ -422,7 +428,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
             </Section>
 
             {/* Combined Consumable & Additional Info Section */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6">
               {/* Consumable Info */}
               {data?.consumable && (
                 <Section title="Consumable Info">
@@ -452,7 +458,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
 
             {/* Timestamps */}
             <Section title="Timestamps">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+              <div className="grid grid-cols-1 @md:grid-cols-2 gap-x-6 gap-y-3">
                 <InfoRow
                   label="Created At"
                   value={new Date(data.createdAt).toLocaleString()}
@@ -466,9 +472,9 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
           </CardContent>
         </Card>
 
-        <div className="lg:col-span-1 space-y-9">
+        <div className="min-w-0 @3xl:col-span-1 space-y-6">
           {/* Sidebar - QR code and label printing */}
-          <Card className="lg:col-span-1 h-fit">
+          <Card className="h-fit">
             <CardHeader>
               <CardTitle className="text-base">QR code</CardTitle>
             </CardHeader>
