@@ -61,6 +61,14 @@ export function formatMoney(dollars: number): string {
   }).format(dollars);
 }
 
+/** A print's length: "1 h 31 min", "42 min" (never "0 min"). */
+export function formatPrintTime(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
+}
+
 /** "1 item", "3 items" */
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;

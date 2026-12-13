@@ -56,10 +56,15 @@ import {
   Pencil,
   Tag,
   Search,
+  Layers,
 } from "lucide-react";
+import {
+  SliceModelPanel,
+  type SlicedResult,
+} from "@/components/print-queue/SliceModelPanel";
 
 type TargetingMode = "any" | "model" | "printer";
-type ArchiveSource = "existing" | "upload";
+type ArchiveSource = "existing" | "upload" | "slice";
 
 function acceptUploadFile(file: File): boolean {
   const lower = file.name.toLowerCase();
@@ -148,6 +153,8 @@ export function PrintJobModal({
     "sending",
   );
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  // Set once a model has been sliced in Bambuddy (the "Slice a model" source).
+  const [sliced, setSliced] = useState<SlicedResult | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [targetingMode, setTargetingMode] = useState<TargetingMode>("model");
@@ -305,6 +312,7 @@ export function PrintJobModal({
       setUploadFile(null);
       setUploading(false);
       setIsDraggingFile(false);
+      setSliced(null);
       setTargetingMode("model");
       setSelectedModel("");
       setSelectedPrinterId(null);
@@ -507,6 +515,7 @@ export function PrintJobModal({
       case "archive":
         if (selectedProjectId === "") return false;
         if (archiveSource === "existing") return archiveId != null;
+        if (archiveSource === "slice") return sliced != null;
         return uploadFile != null;
       case "targeting":
         if (!gate.allowed) return false;
@@ -921,7 +930,7 @@ export function PrintJobModal({
                   </Popover>
                 </div>
 
-                <div className="flex gap-1 rounded-md border border-border p-1 bg-muted/50">
+                <div className="flex flex-wrap gap-1 rounded-md border border-border p-1 bg-muted/50">
                   <button
                     className={`flex-1 flex items-center justify-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                       archiveSource === "existing"
@@ -954,6 +963,26 @@ export function PrintJobModal({
                   >
                     <Upload className="h-3.5 w-3.5" />
                     Upload .gcode.3mf
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={archiveSource === "slice"}
+                    className={`flex-1 flex items-center justify-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                      archiveSource === "slice"
+                        ? "bg-background shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    onClick={() => {
+                      if (archiveSource !== "slice") {
+                        setArchiveSource("slice");
+                        setUploadFile(null);
+                        setArchiveId(null);
+                        setSliced(null);
+                      }
+                    }}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    Slice a model
                   </button>
                 </div>
 
@@ -1109,6 +1138,35 @@ export function PrintJobModal({
                       .gcode.3mf files exported from Bambu Studio or Orca Slicer
                     </p>
                   </div>
+                )}
+                {archiveSource === "slice" && (
+                  <SliceModelPanel
+                    projectName={
+                      selectedProjectId === "__personal__"
+                        ? ""
+                        : (selectedProject?.name ?? "")
+                    }
+                    personalUse={selectedProjectId === "__personal__"}
+                    onSliced={(result) => {
+                      setSliced(result);
+                      setArchiveId(result.archiveId);
+                      // A recipe made for one model of printer: aim the print at it.
+                      const model = result.modelClass;
+                      if (
+                        model &&
+                        printers?.some(
+                          (p) => p.model?.toLowerCase() === model.toLowerCase(),
+                        )
+                      ) {
+                        setTargetingMode("model");
+                        setSelectedModel(model);
+                      }
+                    }}
+                    onReset={() => {
+                      setSliced(null);
+                      setArchiveId(null);
+                    }}
+                  />
                 )}
               </div>
             )}

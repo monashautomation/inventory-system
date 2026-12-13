@@ -10,7 +10,12 @@ import {
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/client/trpc";
 import { parse3mf, type ThreeMfFilamentInfo } from "@/lib/parse-3mf";
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 
 import { Button } from "@monashautomation/ui/button";
 import { Label } from "@monashautomation/ui/label";
@@ -234,7 +239,7 @@ export default function PrintGcode() {
     <div className="p-6 space-y-6">
       <PageHeader
         title="Send G-code"
-        description="Select a printer, choose a file, and hit print. Bambu jobs go through the Queue."
+        description="For Prusa printers: choose a printer and a G-code file sliced on your computer, then print. Bambu prints go through the Queue, where you can also slice STL and 3MF models."
       />
 
       <Card>

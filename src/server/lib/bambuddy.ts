@@ -13,7 +13,7 @@ function headers(apiKey: string): Record<string, string> {
   return { "X-API-Key": apiKey };
 }
 
-async function loginForBearer(): Promise<string> {
+export async function loginForBearer(): Promise<string> {
   const endpoint = process.env.BAMBUDDY_ENDPOINT?.replace(/\/$/, "");
   const username = process.env.BAMBUDDY_USERNAME;
   const password = process.env.BAMBUDDY_PASSWORD;
@@ -71,7 +71,10 @@ export class BambuddyError extends Error {
   }
 }
 
-async function checkResponse(res: Response, context: string): Promise<void> {
+export async function checkResponse(
+  res: Response,
+  context: string,
+): Promise<void> {
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     let detail: BambuddyErrorDetail | null = null;
