@@ -1,6 +1,11 @@
 import { validate as isValidUUID } from "uuid";
 import { useParams } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 import { Badge } from "@monashautomation/ui/badge";
 import { QRCodeCanvas } from "qrcode.react";
 import { trpc } from "@/client/trpc";

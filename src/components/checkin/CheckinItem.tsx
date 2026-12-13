@@ -6,7 +6,12 @@ import { Skeleton } from "@monashautomation/ui/skeleton";
 import { ImageZoom } from "@/components/ui/image-zoom";
 import { Checkbox } from "@monashautomation/ui/checkbox";
 import type { UseFormReturn } from "react-hook-form";
-import { FormControl, FormField, FormItem, FormLabel } from "@monashautomation/ui/form";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@monashautomation/ui/form";
 import { NumberInput } from "../inputs/numeric-input";
 import { Package } from "lucide-react";
 import { Badge } from "@monashautomation/ui/badge";

@@ -1,13 +1,23 @@
 "use client";
 
 import { Link, useSearchParams } from "react-router-dom";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@monashautomation/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@monashautomation/ui/tabs";
 import { authClient } from "@/auth/client";
 import { trpc } from "@/client/trpc";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 import { UserAvatar } from "@/components/user/UserAvatar";
 import { Badge } from "@monashautomation/ui/badge";
 import { Button } from "@monashautomation/ui/button";

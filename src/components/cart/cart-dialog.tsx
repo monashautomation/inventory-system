@@ -130,7 +130,11 @@ export default function CartDialog() {
                 </div>
               ) : (
                 <div className="h-64 flex flex-col items-center justify-center gap-4">
-                  <PackageOpen size={96} className="text-muted-foreground opacity-40" aria-hidden />
+                  <PackageOpen
+                    size={96}
+                    className="text-muted-foreground opacity-40"
+                    aria-hidden
+                  />
                   <p className="font-semibold text-muted-foreground">
                     Nothing to borrow yet. Add equipment from Assets.
                   </p>
