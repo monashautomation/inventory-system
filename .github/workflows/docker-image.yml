@@ -1,39 +1,98 @@
 name: Build and Push Docker Image
+# Self-contained image build (this app doesn't depend on the platform repo).
+# Every run: build with Buildx and scan with Trivy (fails on fixable CRITICAL/HIGH).
+# Push to main only: push ghcr.io/monashautomation/inventory-system tagged sha-<7 hex>,
+# sha-<40 hex> and vYYYY.MM.DD-<run> (one digest), with OCI annotations and labels, then sign
+# it keyless with cosign. The Kargo Warehouse for inventory selects the sha-<7 hex> tags;
+# Kargo/App Deploy promotes builds, so nothing here commits image tags anywhere.
 on:
   push:
     branches:
       - main
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
+  image:
     runs-on: ubuntu-latest
-    environment: docker
+    permissions:
+      contents: read
+      packages: write # push to GHCR (main only)
+      id-token: write # cosign keyless signing (main only)
+    env:
+      IMAGE: ghcr.io/monashautomation/inventory-system
+      PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Extract Docker image metadata
-        id: meta
-        uses: docker/metadata-action@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          images: ${{ github.repository_owner }}/inventory-system
-          # main (moving) plus sha-<7>, so the platform repo can pin an exact build.
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=sha
-      - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+          persist-credentials: false
+
+      - id: meta
+        name: Tags, annotations and labels
+        run: |
+          version="v$(TZ=Australia/Melbourne date +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
+          # Commit subject, reduced to characters that are safe in an annotation list.
+          subject=$(git log -1 --format=%s | tr -cd "A-Za-z0-9 #()./:_'&+=@!?<>-" | cut -c1-200)
+          {
+            echo "tag=sha-${GITHUB_SHA::7}"
+            echo "tags<<EOF"
+            echo "${IMAGE}:sha-${GITHUB_SHA::7}"
+            echo "${IMAGE}:sha-${GITHUB_SHA}"
+            echo "${IMAGE}:${version}"
+            echo "EOF"
+            echo "oci<<EOF"
+            echo "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+            echo "org.opencontainers.image.revision=${GITHUB_SHA}"
+            echo "org.opencontainers.image.version=${version}"
+            echo "org.opencontainers.image.title=${subject}"
+            echo "org.opencontainers.image.description=${subject}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - if: env.PUSH == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
-          push: ${{ github.event_name != 'pull_request' }}
+          context: .
+          file: Dockerfile
+          push: ${{ env.PUSH == 'true' }}
+          load: ${{ env.PUSH != 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
-          annotations: ${{ steps.meta.outputs.annotations }}
-          provenance: true
+          annotations: ${{ steps.meta.outputs.oci }}
+          labels: ${{ steps.meta.outputs.oci }}
+          provenance: mode=max
           sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan (fail on fixable critical/high)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - if: env.PUSH == 'true'
+        uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - if: env.PUSH == 'true'
+        name: Sign (keyless)
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
