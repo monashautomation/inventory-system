@@ -1,7 +1,12 @@
 import { PageHeader } from "@/components/printing/PageHeader";
 import { type FormEvent, useState } from "react";
 import { trpc } from "@/client/trpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@monashautomation/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@monashautomation/ui/card";
 import { Input } from "@monashautomation/ui/input";
 import { Button } from "@monashautomation/ui/button";
 import { Label } from "@monashautomation/ui/label";
@@ -86,7 +91,20 @@ function PrinterFormFields({
         />
       </div>
       <div className="space-y-2">
-        <Label>Auth Token / API Key</Label>
+        <Label htmlFor="printer-serial">Serial number</Label>
+        <Input
+          id="printer-serial"
+          placeholder="As shown in Prusa Connect"
+          value={form.serialNumber}
+          onChange={(e) => onChange({ serialNumber: e.target.value })}
+        />
+        <p className="text-xs text-muted-foreground">
+          Links this printer to its device in Prusa Connect, which Inventory
+          prints through.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label>PrusaLink API key (metrics only)</Label>
         <Input
           placeholder="PrusaLink API key"
           value={form.authToken}
@@ -334,7 +352,11 @@ export default function PrinterManagement() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                    <span className="text-muted-foreground">Auth Token</span>
+                    <span className="text-muted-foreground">Serial</span>
+                    <span className="truncate">
+                      {printer.serialNumber ?? "-"}
+                    </span>
+                    <span className="text-muted-foreground">PrusaLink key</span>
                     <span className="truncate">
                       {printer.hasAuthToken ? "••••••••" : "-"}
                     </span>

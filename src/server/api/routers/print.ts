@@ -68,9 +68,11 @@ import {
 } from "@/server/lib/printCamPoller";
 import { getActiveProjects } from "@/server/lib/external-api";
 import {
-  prusaStatusResponseSchema,
-  prusaJobResponseSchema,
-} from "@/server/lib/prusaSchemas";
+  getPrusaPrinterStatus,
+  PrusaConnectError,
+  sendPrusaJobCommand,
+  sendPrusaPrint,
+} from "@/server/lib/prusaConnect";
 import {
   buildAmsSlots,
   buildExternalSlots,
@@ -200,14 +202,32 @@ const validateUploadPayloadForPrinter = (
   }
 };
 
+// Prusa Connect failures as tRPC errors: the printer's own refusal or a missing
+// device is the caller's to fix (BAD_REQUEST / NOT_FOUND); anything else is ours.
+const prusaTrpcError = (error: unknown, prefix: string) => {
+  if (error instanceof TRPCError) return error;
+  const message = `${prefix}: ${sanitizeDbText(error instanceof Error ? error.message : String(error), 500)}`;
+  if (error instanceof PrusaConnectError) {
+    if (error.status === 404)
+      return new TRPCError({ code: "NOT_FOUND", message });
+    if (error.status === undefined || error.status < 500)
+      return new TRPCError({ code: "BAD_REQUEST", message });
+  }
+  logger.error({ err: error }, prefix);
+  return new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: `${prefix}.`,
+  });
+};
+
 // ─── Printer dispatch ────────────────────────────────────────────────────────
 
 const dispatchToPrinter = async (params: {
   printerType: "PRUSA" | "BAMBU";
+  printerName: string;
   ipAddress: string;
   fileBuffer?: Buffer;
   originalFilename: string;
-  authToken?: string | null;
   serialNumber?: string | null;
   mode?: "upload_only" | "start_only" | "upload_and_start";
   useAms?: boolean;
@@ -215,10 +235,10 @@ const dispatchToPrinter = async (params: {
 }) => {
   const {
     printerType,
+    printerName,
     ipAddress,
     fileBuffer,
     originalFilename,
-    authToken,
     serialNumber,
     mode = "upload_and_start",
     useAms,
@@ -226,289 +246,46 @@ const dispatchToPrinter = async (params: {
   } = params;
 
   if (printerType === "PRUSA") {
-    if (!authToken) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Prusa printer requires auth token/API key.",
+    const printer = { name: printerName, serialNumber: serialNumber ?? null };
+    if (mode !== "upload_only") {
+      const status = await getPrusaPrinterStatus(printer).catch((error) => {
+        throw prusaTrpcError(error, "Prusa status check failed");
       });
-    }
-
-    const getPrusaStatus = async () => {
-      const statusRes = await fetch(`http://${ipAddress}/api/v1/status`, {
-        headers: {
-          "X-Api-Key": authToken,
-        },
-      });
-      if (!statusRes.ok) {
+      if (!status.connected) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `Prusa status check failed (${statusRes.status}): ${sanitizeDbText(await statusRes.text())}`,
+          message: "Printer is not connected to Prusa Connect.",
         });
       }
-      const parsed = prusaStatusResponseSchema.safeParse(
-        await statusRes.json(),
-      );
-      if (!parsed.success) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Prusa returned an unexpected status response format.",
-        });
-      }
-      return parsed.data;
-    };
-
-    // PrusaLink storage names differ by printer/firmware (e.g. "local" vs "usb").
-    // Probe status first and fall back to "local" if unavailable.
-    let prusaStorageName = "local";
-    let initialPrinterState = "UNKNOWN";
-    try {
-      const statusJson = await getPrusaStatus();
-      const storageName = statusJson.storage?.name?.trim();
-      initialPrinterState = statusJson.printer?.state?.trim() ?? "UNKNOWN";
-      if (statusJson.storage?.read_only) {
+      const blockedStates = new Set([
+        "PRINTING",
+        "PAUSED",
+        "BUSY",
+        "ATTENTION",
+      ]);
+      if (blockedStates.has(status.state)) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: `Prusa storage '${storageName ?? "unknown"}' is read-only.`,
-        });
-      }
-      if (storageName) {
-        prusaStorageName = storageName;
-      }
-    } catch (error) {
-      logger.error({ err: error }, "Prusa status probe failed");
-      // Ignore status probe failures; upload attempt below will surface the real error.
-    }
-
-    const blockedStates = new Set(["PRINTING", "PAUSED", "BUSY", "ATTENTION"]);
-    if (blockedStates.has(initialPrinterState.toUpperCase())) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: `Printer is not ready to start a new job (state=${initialPrinterState}).`,
-      });
-    }
-
-    const storageCandidates = Array.from(
-      new Set([prusaStorageName, "local", "usb"].filter(Boolean)),
-    );
-    const encodedFilename = encodeURIComponent(originalFilename);
-    const uploadEndpointCandidates = storageCandidates.flatMap((storage) => [
-      {
-        path: `/api/v1/files/${storage}/${encodedFilename}`,
-        storage,
-        method: "PUT" as const,
-      },
-      {
-        path: `/api/v1/files/${storage}`,
-        storage,
-        method: "POST" as const,
-      },
-      {
-        path: `/api/files/${storage}/${encodedFilename}`,
-        storage,
-        method: "PUT" as const,
-      },
-      {
-        path: `/api/files/${storage}`,
-        storage,
-        method: "POST" as const,
-      },
-    ]);
-
-    let resolvedStorageForStart = prusaStorageName;
-    let uploadSucceeded = mode === "start_only";
-    const uploadAttemptErrors: string[] = [];
-
-    if (mode !== "start_only") {
-      if (!fileBuffer) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "No file content provided for printer upload.",
-        });
-      }
-
-      for (const candidate of uploadEndpointCandidates) {
-        const headers: Record<string, string> = {
-          "X-Api-Key": authToken,
-        };
-
-        let body: FormData | Uint8Array;
-        if (candidate.method === "POST") {
-          const uploadForm = new FormData();
-          uploadForm.append(
-            "file",
-            new Blob([new Uint8Array(fileBuffer)], {
-              type: "application/octet-stream",
-            }),
-            originalFilename,
-          );
-          body = uploadForm;
-        } else {
-          headers.Accept = "application/json";
-          headers["Content-Type"] = /\.(gcode|gco)$/i.test(originalFilename)
-            ? "text/x.gcode"
-            : "application/octet-stream";
-          headers["Content-Length"] = String(fileBuffer.length);
-          // Keep the previous upload shape that worked in the combined flow.
-          if (mode === "upload_and_start") {
-            headers["Print-After-Upload"] = "1";
-          }
-          headers.Overwrite = "1";
-          body = new Uint8Array(fileBuffer);
-        }
-
-        let uploadRes: Response;
-        try {
-          uploadRes = await fetch(`http://${ipAddress}${candidate.path}`, {
-            method: candidate.method,
-            headers,
-            body,
-          });
-        } catch (error) {
-          const networkMessage = sanitizeDbText(
-            error instanceof Error ? error.message : "Network upload error",
-          );
-          uploadAttemptErrors.push(
-            `NETWORK ${candidate.method} ${candidate.path}: ${networkMessage}`,
-          );
-          // Some PrusaLink builds drop the socket on unsupported methods. Keep probing.
-          continue;
-        }
-
-        if (uploadRes.ok || uploadRes.status === 409) {
-          // 409 = file already exists on printer storage - treat as success
-          resolvedStorageForStart = candidate.storage;
-          uploadSucceeded = true;
-          break;
-        }
-
-        const errorBody = await uploadRes.text();
-        uploadAttemptErrors.push(
-          `${uploadRes.status} ${candidate.method} ${candidate.path}: ${sanitizeDbText(errorBody || "<empty>")}`,
-        );
-
-        const shouldContinueProbe =
-          [404, 410].includes(uploadRes.status) ||
-          // Some PrusaLink builds return 403 for unsupported storage aliases (e.g. /local) or methods.
-          [403].includes(uploadRes.status) ||
-          (candidate.method === "PUT" &&
-            ([405, 408, 415, 422].includes(uploadRes.status) ||
-              uploadRes.status >= 500));
-
-        if (!shouldContinueProbe) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: `Prusa upload failed (${uploadRes.status}) [${candidate.method} ${candidate.path}]: ${sanitizeDbText(errorBody)}`,
-          });
-        }
-      }
-
-      if (!uploadSucceeded) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `Prusa upload failed: no compatible upload endpoint found. Tried ${uploadAttemptErrors.join(" | ")}`,
+          message: `Printer is not ready to start a new job (state=${status.state}).`,
         });
       }
     }
 
-    if (mode === "upload_only") {
-      return {
-        dispatched: true,
-        details: `Uploaded file to Prusa printer storage (${resolvedStorageForStart}) without starting print.`,
-      };
-    }
-
-    const filePathOnPrinter = `/${resolvedStorageForStart}/${originalFilename}`;
-    const startPayload = JSON.stringify({
-      command: "start",
-      path: filePathOnPrinter,
+    const printerPath = await sendPrusaPrint({
+      printer,
+      fileName: originalFilename,
+      fileBuffer,
+      mode,
+    }).catch((error) => {
+      throw prusaTrpcError(error, "Prusa dispatch failed");
     });
-    let startSucceeded = false;
-    const startErrors: string[] = [];
-    const encodedStartFilename = encodeURIComponent(originalFilename);
-    const startAttempts: {
-      method: "POST";
-      endpoint: string;
-      headers: Record<string, string>;
-      body: string | undefined;
-    }[] = [
-      {
-        method: "POST" as const,
-        endpoint: `/api/v1/files/${resolvedStorageForStart}/${encodedStartFilename}`,
-        headers: { "X-Api-Key": authToken },
-        body: undefined,
-      },
-      {
-        method: "POST" as const,
-        endpoint: `/api/files/${resolvedStorageForStart}/${encodedStartFilename}`,
-        headers: { "X-Api-Key": authToken },
-        body: undefined,
-      },
-      {
-        method: "POST" as const,
-        endpoint: "/api/v1/job",
-        headers: {
-          "X-Api-Key": authToken,
-          "Content-Type": "application/json",
-        },
-        body: startPayload,
-      },
-      {
-        method: "POST" as const,
-        endpoint: "/api/job",
-        headers: {
-          "X-Api-Key": authToken,
-          "Content-Type": "application/json",
-        },
-        body: startPayload,
-      },
-    ];
-
-    for (const attempt of startAttempts) {
-      const startRes = await fetch(`http://${ipAddress}${attempt.endpoint}`, {
-        method: attempt.method,
-        headers: attempt.headers,
-        body: attempt.body,
-      });
-      if (startRes.ok) {
-        startSucceeded = true;
-        break;
-      }
-      const errorBody = await startRes.text();
-      startErrors.push(
-        `${startRes.status} ${attempt.method} ${attempt.endpoint}: ${sanitizeDbText(errorBody || "<empty>")}`,
-      );
-      if (![404, 410].includes(startRes.status)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `Prusa start failed (${startRes.status}) [${attempt.method} ${attempt.endpoint}]: ${sanitizeDbText(errorBody)}`,
-        });
-      }
-    }
-    if (!startSucceeded) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: `Prusa start failed: no compatible start endpoint found. Tried ${startErrors.join(" | ")}`,
-      });
-    }
-
-    let postStartState = "UNKNOWN";
-    try {
-      for (let i = 0; i < 4; i++) {
-        const statusJson = await getPrusaStatus();
-        postStartState = statusJson.printer?.state?.trim() ?? "UNKNOWN";
-        if (["PRINTING", "PAUSED"].includes(postStartState.toUpperCase())) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 750));
-      }
-    } catch (error) {
-      logger.error({ err: error }, "Post-start status poll failed");
-      // Non-fatal: upload+start already succeeded.
-    }
 
     return {
       dispatched: true,
-      details: `${mode === "start_only" ? "Start command sent to" : "Uploaded and start command sent to"} Prusa printer (state before=${initialPrinterState}, after=${postStartState}).`,
+      details:
+        mode === "upload_only"
+          ? `Sent file to the Prusa printer (${printerPath}) through Prusa Connect without starting it.`
+          : `${mode === "start_only" ? "Start command sent to" : "File sent and print started on"} the Prusa printer through Prusa Connect (${printerPath}).`,
     };
   }
 
@@ -766,132 +543,38 @@ export const printRouter = router({
         }
       }
 
-      if (!printer.authToken) {
-        return {
-          state: "UNKNOWN",
-          stateMessage: "No auth token configured for this printer.",
-          nozzleTemp: null,
-          targetNozzleTemp: null,
-          bedTemp: null,
-          targetBedTemp: null,
-          progress: null,
-          timeRemaining: null,
-          timePrinting: null,
-          fileName: null,
-          filamentType: null,
-          amsTrays: NO_AMS_TRAYS,
-          chamberTemp: null,
-        };
-      }
-
       try {
-        const [statusRes, jobRes] = await Promise.all([
-          fetch(`http://${printer.ipAddress}/api/v1/status`, {
-            headers: { "X-Api-Key": printer.authToken },
-            signal: AbortSignal.timeout(5000),
-          }),
-          fetch(`http://${printer.ipAddress}/api/v1/job`, {
-            headers: { "X-Api-Key": printer.authToken },
-            signal: AbortSignal.timeout(5000),
-          }),
-        ]);
-
-        if (!statusRes.ok) {
-          return {
-            state: "UNREACHABLE",
-            stateMessage: `Status check failed (HTTP ${statusRes.status}).`,
-            nozzleTemp: null,
-            targetNozzleTemp: null,
-            bedTemp: null,
-            targetBedTemp: null,
-            progress: null,
-            timeRemaining: null,
-            timePrinting: null,
-            fileName: null,
-            filamentType: null,
-            amsTrays: NO_AMS_TRAYS,
-            chamberTemp: null,
-          };
-        }
-
-        const statusParsed = prusaStatusResponseSchema.safeParse(
-          await statusRes.json(),
-        );
-        if (!statusParsed.success) {
-          return {
-            state: "UNREACHABLE",
-            stateMessage: "Printer returned unexpected status format.",
-            nozzleTemp: null,
-            targetNozzleTemp: null,
-            bedTemp: null,
-            targetBedTemp: null,
-            progress: null,
-            timeRemaining: null,
-            timePrinting: null,
-            fileName: null,
-            filamentType: null,
-            amsTrays: NO_AMS_TRAYS,
-            chamberTemp: null,
-          };
-        }
-        const status = statusParsed.data;
-
-        let job = null;
-        if (jobRes.status !== 204) {
-          const jobParsed = prusaJobResponseSchema.safeParse(
-            await jobRes.json(),
-          );
-          if (!jobParsed.success) {
-            return {
-              state: "UNREACHABLE",
-              stateMessage: "Printer returned unexpected job format.",
-              nozzleTemp: null,
-              targetNozzleTemp: null,
-              bedTemp: null,
-              targetBedTemp: null,
-              progress: null,
-              timeRemaining: null,
-              timePrinting: null,
-              fileName: null,
-              filamentType: null,
-              amsTrays: NO_AMS_TRAYS,
-              chamberTemp: null,
-            };
-          }
-          job = jobParsed.data;
-        }
-
-        const state = status.printer?.state?.trim() ?? "UNKNOWN";
-        const progressValue = status.job?.progress ?? job?.progress ?? null;
+        const status = await getPrusaPrinterStatus(printer);
         const progressText =
-          progressValue != null ? ` (${Math.round(progressValue)}%)` : "";
-
+          status.progress != null ? ` (${Math.round(status.progress)}%)` : "";
         return {
-          state,
-          stateMessage: prusaStateMessage(state, progressText),
-          nozzleTemp: status.printer?.temp_nozzle ?? null,
-          targetNozzleTemp: status.printer?.target_nozzle ?? null,
-          bedTemp: status.printer?.temp_bed ?? null,
-          targetBedTemp: status.printer?.target_bed ?? null,
-          progress: progressValue,
+          state: status.state,
+          stateMessage: status.connected
+            ? prusaStateMessage(status.state, progressText)
+            : "Printer is not connected to Prusa Connect.",
+          nozzleTemp: status.nozzleTemp,
+          targetNozzleTemp: status.targetNozzleTemp,
+          bedTemp: status.bedTemp,
+          targetBedTemp: status.targetBedTemp,
+          progress: status.progress,
           timeRemaining:
-            status.job?.time_remaining != null
-              ? Math.ceil(status.job.time_remaining / 60)
-              : job?.time_remaining != null
-                ? Math.ceil(job.time_remaining / 60)
-                : null,
-          timePrinting: status.job?.time_printing ?? job?.time_printing ?? null,
-          fileName: job?.file?.display_name ?? job?.file?.name ?? null,
-          filamentType:
-            job?.file?.meta?.filament_type ?? job?.file?.meta?.material ?? null,
+            status.timeRemaining != null
+              ? Math.ceil(status.timeRemaining / 60)
+              : null,
+          timePrinting: status.timePrinting,
+          fileName: status.fileName,
+          filamentType: status.filamentType,
           amsTrays: NO_AMS_TRAYS,
           chamberTemp: null,
         };
       } catch (error) {
-        logger.error({ err: error }, "Prusa status/job fetch failed");
+        logger.error({ err: error }, "Prusa Connect status fetch failed");
         return {
           state: "UNREACHABLE",
-          stateMessage: "Could not reach printer.",
+          stateMessage:
+            error instanceof PrusaConnectError && error.status === 404
+              ? "Printer not found in Prusa Connect. Check its serial number."
+              : "Could not reach Prusa Connect.",
           nozzleTemp: null,
           targetNozzleTemp: null,
           bedTemp: null,
@@ -939,42 +622,10 @@ export const printRouter = router({
         return { success: true, message: "Print paused." };
       }
 
-      // Prusa: PUT /api/v1/job/{id}/pause
-      if (!printer.authToken)
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "No auth token configured.",
-        });
-      const jobRes = await fetch(`http://${printer.ipAddress}/api/v1/job`, {
-        headers: { "X-Api-Key": printer.authToken },
-        signal: AbortSignal.timeout(5000),
+      // Prusa: through Prusa Connect
+      await sendPrusaJobCommand(printer, "pause_print").catch((error) => {
+        throw prusaTrpcError(error, "Pause failed");
       });
-      if (jobRes.status === 204 || !jobRes.ok) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job to pause.",
-        });
-      }
-      const jobParsed = prusaJobResponseSchema.safeParse(await jobRes.json());
-      if (!jobParsed.success || !jobParsed.data.id)
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job.",
-        });
-      const res = await fetch(
-        `http://${printer.ipAddress}/api/v1/job/${jobParsed.data.id}/pause`,
-        {
-          method: "PUT",
-          headers: { "X-Api-Key": printer.authToken },
-          signal: AbortSignal.timeout(5000),
-        },
-      );
-      if (!res.ok && res.status !== 204) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `Pause failed (HTTP ${res.status}).`,
-        });
-      }
       return { success: true, message: "Print paused." };
     }),
 
@@ -1010,42 +661,10 @@ export const printRouter = router({
         return { success: true, message: "Print resumed." };
       }
 
-      // Prusa: PUT /api/v1/job/{id}/resume
-      if (!printer.authToken)
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "No auth token configured.",
-        });
-      const jobRes = await fetch(`http://${printer.ipAddress}/api/v1/job`, {
-        headers: { "X-Api-Key": printer.authToken },
-        signal: AbortSignal.timeout(5000),
+      // Prusa: through Prusa Connect
+      await sendPrusaJobCommand(printer, "resume_print").catch((error) => {
+        throw prusaTrpcError(error, "Resume failed");
       });
-      if (jobRes.status === 204 || !jobRes.ok) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job to resume.",
-        });
-      }
-      const jobParsed = prusaJobResponseSchema.safeParse(await jobRes.json());
-      if (!jobParsed.success || !jobParsed.data.id)
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job.",
-        });
-      const res = await fetch(
-        `http://${printer.ipAddress}/api/v1/job/${jobParsed.data.id}/resume`,
-        {
-          method: "PUT",
-          headers: { "X-Api-Key": printer.authToken },
-          signal: AbortSignal.timeout(5000),
-        },
-      );
-      if (!res.ok && res.status !== 204) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `Resume failed (HTTP ${res.status}).`,
-        });
-      }
       return { success: true, message: "Print resumed." };
     }),
 
@@ -1081,42 +700,10 @@ export const printRouter = router({
         return { success: true, message: "Print cancelled." };
       }
 
-      // Prusa: DELETE /api/v1/job/{id}
-      if (!printer.authToken)
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "No auth token configured.",
-        });
-      const jobRes = await fetch(`http://${printer.ipAddress}/api/v1/job`, {
-        headers: { "X-Api-Key": printer.authToken },
-        signal: AbortSignal.timeout(5000),
+      // Prusa: through Prusa Connect
+      await sendPrusaJobCommand(printer, "stop_print").catch((error) => {
+        throw prusaTrpcError(error, "Cancel failed");
       });
-      if (jobRes.status === 204 || !jobRes.ok) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job to cancel.",
-        });
-      }
-      const jobParsed = prusaJobResponseSchema.safeParse(await jobRes.json());
-      if (!jobParsed.success || !jobParsed.data.id)
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "No active print job.",
-        });
-      const res = await fetch(
-        `http://${printer.ipAddress}/api/v1/job/${jobParsed.data.id}`,
-        {
-          method: "DELETE",
-          headers: { "X-Api-Key": printer.authToken },
-          signal: AbortSignal.timeout(5000),
-        },
-      );
-      if (!res.ok && res.status !== 204) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `Cancel failed (HTTP ${res.status}).`,
-        });
-      }
       return { success: true, message: "Print cancelled." };
     }),
 
@@ -1448,7 +1035,6 @@ export const printRouter = router({
             name: input.name,
             type: input.type,
             ipAddress: input.ipAddress,
-            authToken: input.authToken,
             serialNumber: input.serialNumber,
             webcamUrl: input.webcamUrl,
             createdByUserId: ctx.user.id,
@@ -1631,10 +1217,10 @@ export const printRouter = router({
       try {
         const uploadResult = await dispatchToPrinter({
           printerType: printer.type,
+          printerName: printer.name,
           ipAddress: printer.ipAddress,
           fileBuffer,
           originalFilename: safeName,
-          authToken: printer.authToken,
           serialNumber: printer.serialNumber,
           mode: "upload_only",
         });
@@ -1729,10 +1315,10 @@ export const printRouter = router({
       try {
         const dispatchResult = await dispatchToPrinter({
           printerType: printJob.printer.type,
+          printerName: printJob.printer.name,
           ipAddress: printJob.printer.ipAddress,
           fileBuffer,
           originalFilename: sanitizeFilename(printJob.originalFilename),
-          authToken: printJob.printer.authToken,
           serialNumber: printJob.printer.serialNumber,
           mode: "start_only",
         });
@@ -1852,10 +1438,10 @@ export const printRouter = router({
         try {
           const dispatchResult = await dispatchToPrinter({
             printerType: printer.type,
+            printerName: printer.name,
             ipAddress: printer.ipAddress,
             fileBuffer,
             originalFilename: safeName,
-            authToken: printer.authToken,
             serialNumber: printer.serialNumber,
             useAms: input.useAms,
             amsMapping: input.amsMapping,
@@ -1915,10 +1501,10 @@ export const printRouter = router({
         s3UploadPromise,
         dispatchToPrinter({
           printerType: printer.type,
+          printerName: printer.name,
           ipAddress: printer.ipAddress,
           fileBuffer,
           originalFilename: safeName,
-          authToken: printer.authToken,
           serialNumber: printer.serialNumber,
           useAms: input.useAms,
           amsMapping: input.amsMapping,
@@ -2099,10 +1685,10 @@ export const printRouter = router({
       try {
         const dispatchResult = await dispatchToPrinter({
           printerType: printer.type,
+          printerName: printer.name,
           ipAddress: printer.ipAddress,
           fileBuffer,
           originalFilename: sanitizeFilename(renamedFileName),
-          authToken: printer.authToken,
           serialNumber: printer.serialNumber,
         });
 
@@ -2200,51 +1786,18 @@ export const printRouter = router({
             continue;
           }
         } else {
-          // Prusa
-          if (!printer.authToken) continue;
+          // Prusa, through Prusa Connect
           try {
-            const [statusRes, jobRes] = await Promise.all([
-              fetch(`http://${printer.ipAddress}/api/v1/status`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-              fetch(`http://${printer.ipAddress}/api/v1/job`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-            ]);
-            if (!statusRes.ok) continue;
-
-            const statusParsed = prusaStatusResponseSchema.safeParse(
-              await statusRes.json(),
-            );
-            if (!statusParsed.success) continue;
-            const status = statusParsed.data;
-
-            const printerState =
-              status.printer?.state?.trim()?.toUpperCase() ?? "UNKNOWN";
-
-            if (printerState === "PRINTING") state = "PRINTING";
-            else if (printerState === "PAUSED") state = "PAUSED";
+            const status = await getPrusaPrinterStatus(printer);
+            if (status.state === "PRINTING") state = "PRINTING";
+            else if (status.state === "PAUSED") state = "PAUSED";
             else continue;
-
-            let job = null;
-            if (jobRes.status !== 204) {
-              const jobParsed = prusaJobResponseSchema.safeParse(
-                await jobRes.json(),
-              );
-              if (!jobParsed.success) continue;
-              job = jobParsed.data;
-            }
-
-            fileName = job?.file?.display_name ?? job?.file?.name ?? null;
-            progress = status.job?.progress ?? job?.progress ?? null;
+            fileName = status.fileName;
+            progress = status.progress;
             timeRemaining =
-              status.job?.time_remaining != null
-                ? Math.ceil(status.job.time_remaining / 60)
-                : job?.time_remaining != null
-                  ? Math.ceil(job.time_remaining / 60)
-                  : null;
+              status.timeRemaining != null
+                ? Math.ceil(status.timeRemaining / 60)
+                : null;
           } catch {
             continue;
           }
@@ -2593,7 +2146,7 @@ export const printRouter = router({
       };
     });
 
-    // ── Prusa printers - status from local API ───────────────────────────────
+    // ── Prusa printers - status from Prusa Connect ────────────────────────────
     const prusaResults = await Promise.allSettled(
       prusaPrinters.map(async (printer) => {
         let state = "UNKNOWN";
@@ -2607,63 +2160,29 @@ export const printRouter = router({
         let fileName: string | null = null;
         let filamentType: string | null = null;
 
-        if (printer.authToken) {
-          try {
-            const [statusRes, jobRes] = await Promise.all([
-              fetch(`http://${printer.ipAddress}/api/v1/status`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-              fetch(`http://${printer.ipAddress}/api/v1/job`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-            ]);
-            if (!statusRes.ok) {
-              state = "UNREACHABLE";
-              stateMessage = `Status check failed (HTTP ${statusRes.status}).`;
-            } else {
-              const sParsed = prusaStatusResponseSchema.safeParse(
-                await statusRes.json(),
-              );
-              if (!sParsed.success) {
-                state = "UNREACHABLE";
-                stateMessage = "Printer returned unexpected status format.";
-              } else {
-                const s = sParsed.data;
-                let j = null;
-                if (jobRes.status !== 204) {
-                  const jParsed = prusaJobResponseSchema.safeParse(
-                    await jobRes.json(),
-                  );
-                  if (jParsed.success) j = jParsed.data;
-                }
-                state = s.printer?.state?.trim() ?? "UNKNOWN";
-                const pct =
-                  (s.job?.progress ?? j?.progress) != null
-                    ? ` (${Math.round((s.job?.progress ?? j?.progress)!)}%)`
-                    : "";
-                stateMessage = prusaStateMessage(state, pct);
-                nozzleTemp = s.printer?.temp_nozzle ?? null;
-                targetNozzleTemp = s.printer?.target_nozzle ?? null;
-                bedTemp = s.printer?.temp_bed ?? null;
-                targetBedTemp = s.printer?.target_bed ?? null;
-                progress = s.job?.progress ?? j?.progress ?? null;
-                timeRemaining =
-                  s.job?.time_remaining ?? j?.time_remaining ?? null;
-                fileName = j?.file?.display_name ?? j?.file?.name ?? null;
-                filamentType =
-                  j?.file?.meta?.filament_type ??
-                  j?.file?.meta?.material ??
-                  null;
-              }
-            }
-          } catch {
-            state = "UNREACHABLE";
-            stateMessage = "Could not reach printer.";
-          }
-        } else {
-          stateMessage = "No auth token configured.";
+        try {
+          const st = await getPrusaPrinterStatus(printer);
+          state = st.state;
+          stateMessage = st.connected
+            ? prusaStateMessage(
+                st.state,
+                st.progress != null ? ` (${Math.round(st.progress)}%)` : "",
+              )
+            : "Printer is not connected to Prusa Connect.";
+          nozzleTemp = st.nozzleTemp;
+          targetNozzleTemp = st.targetNozzleTemp;
+          bedTemp = st.bedTemp;
+          targetBedTemp = st.targetBedTemp;
+          filamentType = st.filamentType;
+          progress = st.progress;
+          timeRemaining = st.timeRemaining;
+          fileName = st.fileName;
+        } catch (error) {
+          state = "UNREACHABLE";
+          stateMessage =
+            error instanceof PrusaConnectError && error.status === 404
+              ? "Printer not found in Prusa Connect."
+              : "Could not reach Prusa Connect.";
         }
 
         const job = jobByPrinter.get(printer.id);
@@ -2872,55 +2391,24 @@ export const printRouter = router({
         let timeRemaining: number | null = null;
         let fileName: string | null = null;
 
-        if (printer.authToken) {
-          try {
-            const [statusRes, jobRes] = await Promise.all([
-              fetch(`http://${printer.ipAddress}/api/v1/status`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-              fetch(`http://${printer.ipAddress}/api/v1/job`, {
-                headers: { "X-Api-Key": printer.authToken },
-                signal: AbortSignal.timeout(5000),
-              }),
-            ]);
-            if (!statusRes.ok) {
-              state = "UNREACHABLE";
-              stateMessage = `Status check failed (HTTP ${statusRes.status}).`;
-            } else {
-              const sParsed = prusaStatusResponseSchema.safeParse(
-                await statusRes.json(),
-              );
-              if (!sParsed.success) {
-                state = "UNREACHABLE";
-                stateMessage = "Printer returned unexpected status format.";
-              } else {
-                const sv = sParsed.data;
-                let j = null;
-                if (jobRes.status !== 204) {
-                  const jParsed = prusaJobResponseSchema.safeParse(
-                    await jobRes.json(),
-                  );
-                  if (jParsed.success) j = jParsed.data;
-                }
-                state = sv.printer?.state?.trim() ?? "UNKNOWN";
-                const pct =
-                  (sv.job?.progress ?? j?.progress) != null
-                    ? ` (${Math.round((sv.job?.progress ?? j?.progress)!)}%)`
-                    : "";
-                stateMessage = prusaStateMessage(state, pct);
-                progress = sv.job?.progress ?? j?.progress ?? null;
-                timeRemaining =
-                  sv.job?.time_remaining ?? j?.time_remaining ?? null;
-                fileName = j?.file?.display_name ?? j?.file?.name ?? null;
-              }
-            }
-          } catch {
-            state = "UNREACHABLE";
-            stateMessage = "Could not reach printer.";
-          }
-        } else {
-          stateMessage = "No auth token configured.";
+        try {
+          const st = await getPrusaPrinterStatus(printer);
+          state = st.state;
+          stateMessage = st.connected
+            ? prusaStateMessage(
+                st.state,
+                st.progress != null ? ` (${Math.round(st.progress)}%)` : "",
+              )
+            : "Printer is not connected to Prusa Connect.";
+          progress = st.progress;
+          timeRemaining = st.timeRemaining;
+          fileName = st.fileName;
+        } catch (error) {
+          state = "UNREACHABLE";
+          stateMessage =
+            error instanceof PrusaConnectError && error.status === 404
+              ? "Printer not found in Prusa Connect."
+              : "Could not reach Prusa Connect.";
         }
 
         return {

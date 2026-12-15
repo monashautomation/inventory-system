@@ -1,5 +1,4 @@
 import type { Prisma } from "@prisma/client";
-import * as http from "node:http";
 import {
   resolveBambuddyPrinterId,
   getBambuddyPrinterStatus,
@@ -11,9 +10,9 @@ import {
 } from "@/server/lib/bambuddy";
 import { prisma } from "@/server/lib/prisma";
 import {
-  prusaStatusResponseSchema,
-  prusaJobResponseSchema,
-} from "@/server/lib/prusaSchemas";
+  getPrusaPrinterStatus,
+  PrusaConnectError,
+} from "@/server/lib/prusaConnect";
 import { resolveStartedBy } from "@/server/api/utils/print/print.utils";
 import { logger as rootLogger } from "@/server/lib/logger";
 
@@ -96,59 +95,6 @@ async function getOrRefreshStreamToken(): Promise<string | null> {
   }
 }
 
-// ─── Prusa HTTP helper (no connection pooling) ────────────────────────────────
-// Bun's fetch maintains a persistent connection pool per origin. After long
-// server uptime these pooled connections silently die (NAT/firewall timeout),
-// and Bun may keep retrying them, causing every Prusa poll to fail.
-// Using node:http with agent:false forces a fresh TCP socket per request,
-// mirroring the periodic force-reconnect used for Bambu MQTT connections.
-
-interface PrusaHttpResult {
-  ok: boolean;
-  status: number;
-  body: string;
-}
-
-function prusaHttpGet(
-  ipAddress: string,
-  path: string,
-  authToken: string,
-  timeoutMs: number,
-): Promise<PrusaHttpResult> {
-  return new Promise((resolve, reject) => {
-    const req = http.request(
-      {
-        hostname: ipAddress,
-        port: 80,
-        path,
-        method: "GET",
-        headers: { "X-Api-Key": authToken, Connection: "close" },
-        agent: false, // No connection pooling - fresh TCP socket every request
-      },
-      (res) => {
-        let body = "";
-        res.on("data", (chunk: Buffer) => {
-          body += chunk.toString();
-        });
-        res.on("end", () => {
-          const status = res.statusCode ?? 0;
-          resolve({
-            ok: status >= 200 && status < 300,
-            status,
-            body,
-          });
-        });
-        res.on("error", reject);
-      },
-    );
-    req.setTimeout(timeoutMs, () => {
-      req.destroy(new Error("Prusa request timed out"));
-    });
-    req.on("error", reject);
-    req.end();
-  });
-}
-
 // ─── State message helpers ───────────────────────────────────────────────────
 
 function prusaStateMessage(state: string, progressText = ""): string {
@@ -176,8 +122,6 @@ function prusaStateMessage(state: string, progressText = ""): string {
 
 // ─── Status polling ──────────────────────────────────────────────────────────
 
-const PRUSA_TIMEOUT_MS = 8_000;
-
 // Preserve startedBy/jobStartedAt from existing cache entry across status refreshes -
 // these are updated separately in pollAllStatuses after all network calls complete.
 function preservedAttribution(
@@ -196,148 +140,53 @@ async function fetchPrusaStatus(printer: {
   type: string;
   ipAddress: string;
   webcamUrl: string | null;
-  authToken: string | null;
+  serialNumber: string | null;
 }): Promise<void> {
-  if (!printer.authToken) {
-    statusCache.set(printer.id, {
-      printerId: printer.id,
-      printerName: printer.name,
-      printerType: printer.type,
-      ipAddress: printer.ipAddress,
-      webcamUrl: printer.webcamUrl,
-      state: "UNKNOWN",
-      stateMessage: "No auth token configured.",
-      nozzleTemp: null,
-      targetNozzleTemp: null,
-      bedTemp: null,
-      targetBedTemp: null,
-      chamberTemp: null,
-      progress: null,
-      timeRemaining: null,
-      filamentType: null,
-      fileName: null,
-      ...preservedAttribution(printer.id),
-      updatedAt: Date.now(),
-    });
-    return;
-  }
-
+  const base = {
+    printerId: printer.id,
+    printerName: printer.name,
+    printerType: printer.type,
+    ipAddress: printer.ipAddress,
+    webcamUrl: printer.webcamUrl,
+    chamberTemp: null,
+  };
   try {
-    const [statusResult, jobResult] = await Promise.all([
-      prusaHttpGet(
-        printer.ipAddress,
-        "/api/v1/status",
-        printer.authToken,
-        PRUSA_TIMEOUT_MS,
-      ),
-      prusaHttpGet(
-        printer.ipAddress,
-        "/api/v1/job",
-        printer.authToken,
-        PRUSA_TIMEOUT_MS,
-      ),
-    ]);
-
-    if (!statusResult.ok) {
-      statusCache.set(printer.id, {
-        printerId: printer.id,
-        printerName: printer.name,
-        printerType: printer.type,
-        ipAddress: printer.ipAddress,
-        webcamUrl: printer.webcamUrl,
-        state: "UNREACHABLE",
-        stateMessage: `Status check failed (HTTP ${statusResult.status}).`,
-        nozzleTemp: null,
-        targetNozzleTemp: null,
-        bedTemp: null,
-        targetBedTemp: null,
-        chamberTemp: null,
-        progress: null,
-        timeRemaining: null,
-        filamentType: null,
-        fileName: null,
-        ...preservedAttribution(printer.id),
-        updatedAt: Date.now(),
-      });
-      return;
-    }
-
-    const statusParsed = prusaStatusResponseSchema.safeParse(
-      JSON.parse(statusResult.body),
-    );
-    if (!statusParsed.success) {
-      logger.error(
-        { ip: printer.ipAddress, issues: statusParsed.error.issues },
-        "Prusa status response invalid",
-      );
-      return;
-    }
-    const status = statusParsed.data;
-
-    let job = null;
-    if (jobResult.status !== 204) {
-      const jobParsed = prusaJobResponseSchema.safeParse(
-        JSON.parse(jobResult.body),
-      );
-      if (!jobParsed.success) {
-        logger.error(
-          { ip: printer.ipAddress, issues: jobParsed.error.issues },
-          "Prusa job response invalid",
-        );
-        return;
-      }
-      job = jobParsed.data;
-    }
-
-    const state = status.printer?.state?.trim() ?? "UNKNOWN";
-    const progressValue = status.job?.progress ?? job?.progress ?? null;
+    const status = await getPrusaPrinterStatus(printer);
     const progressText =
-      progressValue != null ? ` (${Math.round(progressValue)}%)` : "";
-
+      status.progress != null ? ` (${Math.round(status.progress)}%)` : "";
     statusCache.set(printer.id, {
-      printerId: printer.id,
-      printerName: printer.name,
-      printerType: printer.type,
-      ipAddress: printer.ipAddress,
-      webcamUrl: printer.webcamUrl,
-      state,
-      stateMessage: prusaStateMessage(state, progressText),
-      nozzleTemp: status.printer?.temp_nozzle ?? null,
-      targetNozzleTemp: status.printer?.target_nozzle ?? null,
-      bedTemp: status.printer?.temp_bed ?? null,
-      targetBedTemp: status.printer?.target_bed ?? null,
-      chamberTemp: null,
-      progress: progressValue,
+      ...base,
+      state: status.state,
+      stateMessage: status.connected
+        ? prusaStateMessage(status.state, progressText)
+        : "Printer is not connected to Prusa Connect.",
+      nozzleTemp: status.nozzleTemp,
+      targetNozzleTemp: status.targetNozzleTemp,
+      bedTemp: status.bedTemp,
+      targetBedTemp: status.targetBedTemp,
+      progress: status.progress,
       timeRemaining:
-        status.job?.time_remaining != null
-          ? Math.ceil(status.job.time_remaining / 60)
-          : job?.time_remaining != null
-            ? Math.ceil(job.time_remaining / 60)
-            : null,
-      filamentType:
-        job?.file?.meta?.filament_type ?? job?.file?.meta?.material ?? null,
-      fileName: job?.file?.display_name ?? job?.file?.name ?? null,
+        status.timeRemaining != null
+          ? Math.ceil(status.timeRemaining / 60)
+          : null,
+      filamentType: status.filamentType,
+      fileName: status.fileName,
       ...preservedAttribution(printer.id),
       updatedAt: Date.now(),
     });
   } catch (err) {
-    logger.error(
-      { printer: printer.name, ip: printer.ipAddress, err },
-      "Prusa poll failed",
-    );
+    logger.error({ printer: printer.name, err }, "Prusa Connect poll failed");
     statusCache.set(printer.id, {
-      printerId: printer.id,
-      printerName: printer.name,
-      printerType: printer.type,
-      ipAddress: printer.ipAddress,
-      webcamUrl: printer.webcamUrl,
+      ...base,
       state: "UNREACHABLE",
-      stateMessage: "Could not reach printer.",
+      stateMessage:
+        err instanceof PrusaConnectError && err.status === 404
+          ? "Printer not found in Prusa Connect."
+          : "Could not reach Prusa Connect.",
       nozzleTemp: null,
       targetNozzleTemp: null,
       bedTemp: null,
       targetBedTemp: null,
-      chamberTemp: null,
       progress: null,
       timeRemaining: null,
       filamentType: null,
