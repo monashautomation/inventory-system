@@ -934,9 +934,17 @@ export function PrintQueuePanel({ statusFilter }: PrintQueuePanelProps) {
             onResolveFilamentShort: (id: number) => setFilamentShortItemId(id),
           };
 
+          // The Done, Failed and Cancelled tabs only hold finished jobs, so
+          // list them straight away: no "No active jobs" line, no toggle.
+          const finishedTab =
+            statusFilter != null &&
+            statusFilter !== "pending" &&
+            statusFilter !== "printing";
+
           return (
             <div>
-              {active.length === 0 &&
+              {!finishedTab &&
+                active.length === 0 &&
                 plateClearItems.length === 0 &&
                 history.length > 0 && (
                   <p className="text-sm text-muted-foreground text-center py-6">
@@ -973,7 +981,12 @@ export function PrintQueuePanel({ statusFilter }: PrintQueuePanelProps) {
                 />
               ))}
 
-              {history.length > 0 && (
+              {finishedTab &&
+                history.map((item) => (
+                  <QueueItemRow key={item.id} item={item} {...rowProps} />
+                ))}
+
+              {!finishedTab && history.length > 0 && (
                 <>
                   <button
                     type="button"
