@@ -46,6 +46,7 @@ export function ApiTokensCard() {
   const createMut = trpc.apiToken.create.useMutation({
     onSuccess: (token) => {
       setCreatedSecret(token.token);
+      toast.success("Token created");
       setName("");
       setExpiresInDays("");
       void utils.apiToken.listMine.invalidate();

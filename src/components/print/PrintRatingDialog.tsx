@@ -12,7 +12,7 @@ import { Button } from "@monashautomation/ui/button";
 import { Checkbox } from "@monashautomation/ui/checkbox";
 import { Textarea } from "@monashautomation/ui/textarea";
 import { Label } from "@monashautomation/ui/label";
-import { Loader2, CheckCircle2, Smile, Frown } from "lucide-react";
+import { Loader2, Smile, Frown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -69,7 +69,10 @@ export function PrintRatingDialog({
   const clearTriggered = useRef(false);
 
   const userClearMutation = trpc.print.clearBuildPlate.useMutation({
-    onSuccess: () => onCleared?.(),
+    onSuccess: () => {
+      toast.success("Build plate cleared");
+      onCleared?.();
+    },
     onError: () => toast.error("Failed to clear build plate"),
   });
   const kioskClearMutation = trpc.print.clearKioskBuildPlate.useMutation({
@@ -118,7 +121,7 @@ export function PrintRatingDialog({
       },
       {
         onSuccess: () => {
-          toast.success("Thanks for rating this print!");
+          toast.success("Rating saved");
           onOpenChange(false);
         },
         onError: () => toast.error("Failed to submit rating"),
@@ -137,25 +140,23 @@ export function PrintRatingDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm bg-muted/40">
-          {clearMutation.isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">
-                Clearing build plate...
+        {/* Once it's cleared, the toast says so. */}
+        {clearMutation.isPending || clearMutation.isError ? (
+          <div className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm bg-muted/40">
+            {clearMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <span className="text-muted-foreground">
+                  Clearing build plate...
+                </span>
+              </>
+            ) : (
+              <span className="text-destructive">
+                Could not clear build plate.
               </span>
-            </>
-          ) : clearMutation.isError ? (
-            <span className="text-destructive">
-              Could not clear build plate.
-            </span>
-          ) : (
-            <>
-              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              <span className="text-muted-foreground">Build plate cleared</span>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        ) : null}
 
         <div className="space-y-4 py-2">
           <p className="text-center text-sm font-medium">

@@ -619,14 +619,14 @@ export const printRouter = router({
             message: `Pause failed: ${err instanceof Error ? err.message : String(err)}`,
           });
         });
-        return { success: true, message: "Print paused." };
+        return { success: true, message: "Print paused" };
       }
 
       // Prusa: through Prusa Connect
       await sendPrusaJobCommand(printer, "pause_print").catch((error) => {
         throw prusaTrpcError(error, "Pause failed");
       });
-      return { success: true, message: "Print paused." };
+      return { success: true, message: "Print paused" };
     }),
 
   resumePrint: userProcedure
@@ -658,14 +658,14 @@ export const printRouter = router({
             message: `Resume failed: ${err instanceof Error ? err.message : String(err)}`,
           });
         });
-        return { success: true, message: "Print resumed." };
+        return { success: true, message: "Print resumed" };
       }
 
       // Prusa: through Prusa Connect
       await sendPrusaJobCommand(printer, "resume_print").catch((error) => {
         throw prusaTrpcError(error, "Resume failed");
       });
-      return { success: true, message: "Print resumed." };
+      return { success: true, message: "Print resumed" };
     }),
 
   cancelPrint: userProcedure
@@ -697,14 +697,14 @@ export const printRouter = router({
             message: `Cancel failed: ${err instanceof Error ? err.message : String(err)}`,
           });
         });
-        return { success: true, message: "Print cancelled." };
+        return { success: true, message: "Print cancelled" };
       }
 
       // Prusa: through Prusa Connect
       await sendPrusaJobCommand(printer, "stop_print").catch((error) => {
         throw prusaTrpcError(error, "Cancel failed");
       });
-      return { success: true, message: "Print cancelled." };
+      return { success: true, message: "Print cancelled" };
     }),
 
   stopCameraStream: userProcedure
@@ -718,14 +718,14 @@ export const printRouter = router({
     .input(z.object({ bambuddyId: z.number().int().positive() }))
     .mutation(async ({ input }) => {
       await clearBambuddyHmsErrors(input.bambuddyId);
-      return { success: true, message: "Printer errors cleared." };
+      return { success: true, message: "Printer errors cleared" };
     }),
 
   clearBuildPlate: userProcedure
     .input(z.object({ bambuddyId: z.number().int().positive() }))
     .mutation(async ({ input }) => {
       await clearBambuddyBuildPlate(input.bambuddyId);
-      return { success: true, message: "Build plate marked as cleared." };
+      return { success: true, message: "Build plate marked as cleared" };
     }),
 
   submitPrintRating: userProcedure
@@ -766,7 +766,7 @@ export const printRouter = router({
         nozzleTempMax: input.nozzleTempMax,
         nozzleDiameter: input.nozzleDiameter,
       });
-      return { message: "AMS slot configured." };
+      return { message: "AMS slot configured" };
     }),
 
   updateFilamentRemain: userProcedure
@@ -890,7 +890,7 @@ export const printRouter = router({
         amsId: input.amsId,
         trayId: input.trayId,
       });
-      return { message: "Spool assigned to AMS slot." };
+      return { message: "Spool assigned to AMS slot" };
     }),
 
   unassignSpool: userProcedure
@@ -907,7 +907,7 @@ export const printRouter = router({
         amsId: input.amsId,
         trayId: input.trayId,
       });
-      return { message: "Spool unassigned from AMS slot." };
+      return { message: "Spool unassigned from AMS slot" };
     }),
 
   getPrinterMonitoringOptions: userProcedure

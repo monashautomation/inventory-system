@@ -15,6 +15,7 @@ import { NumberInput } from "@monashautomation/ui/number-input";
 import { Button } from "@monashautomation/ui/button";
 import { Plus } from "lucide-react";
 import { trpc } from "@/client/trpc";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 
 type GetItemType = inferProcedureOutput<AppRouter["item"]["get"]>;
@@ -31,8 +32,13 @@ const restockFormSchema = z.object({
 
 export default function RestockForm({ item, callback }: RestockFormProps) {
   const restockMut = trpc.consumable.restock.useMutation({
-    onSuccess: () => {
-      toast.success("Item restocked successfully");
+    onSuccess: (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not restock this item.", { description: refused });
+        return;
+      }
+      toast.success("Item restocked");
       callback?.();
     },
     onError: (error) => {

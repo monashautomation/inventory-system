@@ -92,7 +92,7 @@ function LocationRow({
 
   const updateMut = trpc.location.update.useMutation({
     onSuccess: () => {
-      toast.success("Location updated.");
+      toast.success("Location updated");
       setEditing(false);
       onEdited();
     },
@@ -101,7 +101,7 @@ function LocationRow({
 
   const deleteMut = trpc.location.delete.useMutation({
     onSuccess: () => {
-      toast.success("Location deleted.");
+      toast.success("Location deleted");
       onDeleted();
     },
     onError: (e) => {
@@ -343,7 +343,7 @@ function AddLocationForm({
 
   const createMut = trpc.location.create.useMutation({
     onSuccess: () => {
-      toast.success("Location created.");
+      toast.success("Location created");
       setName("");
       setParentId("none");
       onAdded();

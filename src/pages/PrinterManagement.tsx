@@ -132,7 +132,7 @@ function AddPrinterDialog({ onSuccess }: { onSuccess: () => void }) {
 
   const createMutation = trpc.print.createPrinter.useMutation({
     onSuccess: () => {
-      toast.success("Printer added successfully.");
+      toast.success("Printer added");
       setIsOpen(false);
       setForm({ ...emptyForm });
       onSuccess();
@@ -217,7 +217,7 @@ function EditPrinterDialog({
 
   const updateMutation = trpc.print.updatePrinter.useMutation({
     onSuccess: () => {
-      toast.success("Printer updated.");
+      toast.success("Printer updated");
       setIsOpen(false);
       onSuccess();
     },
@@ -300,7 +300,7 @@ export default function PrinterManagement() {
 
   const deleteMutation = trpc.print.deletePrinter.useMutation({
     onSuccess: () => {
-      toast.success("Printer deleted.");
+      toast.success("Printer deleted");
       void printersQuery.refetch();
     },
     onError: (error) => toast.error(error.message),

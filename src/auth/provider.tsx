@@ -10,6 +10,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authClient={authClient}
       navigate={void navigate}
       credentials={false}
+      localization={{ UPDATED_SUCCESSFULLY: "updated" }}
       genericOAuth={{
         providers: [{ provider: "authentik", name: "authentik" }],
       }}

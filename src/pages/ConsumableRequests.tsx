@@ -98,7 +98,7 @@ export default function ConsumableRequests() {
 
   const updateMut = trpc.consumableRequest.updateStatus.useMutation({
     onSuccess: () => {
-      toast.success("Status updated");
+      toast.success("Request updated");
       refresh();
       setReceiveTarget(null);
       setCancelTarget(null);

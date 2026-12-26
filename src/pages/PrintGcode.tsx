@@ -53,13 +53,14 @@ export default function PrintGcode() {
 
   const uploadAndPrintMutation = trpc.print.uploadAndPrint.useMutation({
     onSuccess: (result) => {
-      toast.success(
-        result.dispatchResponse ?? "File uploaded and print started.",
-      );
       if (result.s3Warning) {
         toast.warning(
           "Print started, but the file could not be backed up. Reprinting this job will require re-uploading the file.",
         );
+      } else {
+        toast.success("Print started", {
+          description: result.dispatchResponse,
+        });
       }
       void handleFileSelected(null);
       void jobsQuery.refetch();
@@ -69,7 +70,9 @@ export default function PrintGcode() {
 
   const reprintMutation = trpc.print.reprintJob.useMutation({
     onSuccess: (result) => {
-      toast.success(result.dispatchResponse ?? "Reprint started.");
+      toast.success("Reprint started", {
+        description: result.dispatchResponse,
+      });
       void jobsQuery.refetch();
     },
     onError: (error) => toast.error(error.message),

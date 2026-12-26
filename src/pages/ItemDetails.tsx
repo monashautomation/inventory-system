@@ -21,6 +21,8 @@ import { authClient } from "@/auth/client";
 import { PrintButton } from "@/components/print-label";
 import { Button } from "@monashautomation/ui/button";
 import { Textarea } from "@monashautomation/ui/textarea";
+import { cartFailure } from "@/lib/cart-result";
+import { reachServer } from "@/lib/reach-server";
 import { toast } from "sonner";
 import {
   Pencil,
@@ -117,9 +119,16 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
     void utils.itemRecord.getUserLoanedItems.invalidate();
   };
   const checkoutMut = trpc.item.checkoutCart.useMutation({
-    onSuccess: async () => {
-      toast.success("Borrowed. It's on loan to you now.", {
-        description: "Return it from My loans when you're done.",
+    onSuccess: async (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not borrow this item.", { description: refused });
+        await afterLoanChange();
+        return;
+      }
+      toast.success("Item borrowed", {
+        description:
+          "It's on loan to you now. Return it from My loans when you're done.",
         action: { label: "My loans", onClick: () => void navigate("/checkin") },
       });
       await afterLoanChange();
@@ -128,8 +137,14 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
       toast.error("Could not borrow this item.", { description: err.message }),
   });
   const checkinMut = trpc.item.checkinCart.useMutation({
-    onSuccess: async () => {
-      toast.success("Returned. Thanks!", {
+    onSuccess: async (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not return this item.", { description: refused });
+        await afterLoanChange();
+        return;
+      }
+      toast.success("Item returned", {
         description: data?.location?.name
           ? `Please put it back at ${data.location.name}.`
           : undefined,
@@ -148,7 +163,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
     try {
       const body = new FormData();
       body.append("image", file);
-      const res = await fetch(`/api/items/${itemId}/image`, {
+      const res = await reachServer(`/api/items/${itemId}/image`, {
         method: "POST",
         body,
         credentials: "include",
@@ -163,7 +178,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
       }
       await refetch();
       await refetchImage();
-      toast.success("Image updated.");
+      toast.success("Image updated");
       if (siblingCount && siblingCount > 0) {
         setShowGroupDialog(true);
       }
@@ -178,13 +193,16 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   const handleApplyToGroup = async () => {
     setIsApplyingToGroup(true);
     try {
-      const res = await fetch(`/api/items/${itemId}/image/apply-to-group`, {
-        method: "POST",
-        credentials: "include",
-      });
+      const res = await reachServer(
+        `/api/items/${itemId}/image/apply-to-group`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
       if (!res.ok) throw new Error("Failed to apply image to group");
       const result = (await res.json()) as { updated: number };
-      toast.success(`Image added to ${plural(result.updated, "other unit")}.`);
+      toast.success(`Image added to ${plural(result.updated, "other unit")}`);
     } catch {
       toast.error("Failed to apply image to group.");
     } finally {
@@ -196,14 +214,14 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   const handleImageDelete = async () => {
     setIsUploading(true);
     try {
-      const res = await fetch(`/api/items/${itemId}/image`, {
+      const res = await reachServer(`/api/items/${itemId}/image`, {
         method: "DELETE",
         credentials: "include",
       });
       if (!res.ok) throw new Error("Delete failed");
       await refetch();
       await refetchImage();
-      toast.success("Image removed.");
+      toast.success("Image removed");
       if (siblingCount && siblingCount > 0) {
         setShowDeleteGroupDialog(true);
       }
@@ -217,14 +235,17 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
   const handleDeleteFromGroup = async () => {
     setIsApplyingToGroup(true);
     try {
-      const res = await fetch(`/api/items/${itemId}/image/apply-to-group`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const res = await reachServer(
+        `/api/items/${itemId}/image/apply-to-group`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
       if (!res.ok) throw new Error("Failed to remove image from group");
       const result = (await res.json()) as { updated: number };
       toast.success(
-        `Image removed from ${plural(result.updated, "other unit")}.`,
+        `Image removed from ${plural(result.updated, "other unit")}`,
       );
     } catch {
       toast.error("Failed to remove image from group.");
@@ -561,7 +582,7 @@ const ItemDetails = ({ passedId, callback }: ItemDetailsProps) => {
                   onClick={() => {
                     navigator.clipboard
                       .writeText(qrData)
-                      .then(() => toast.success("Link copied."))
+                      .then(() => toast.success("Link copied"))
                       .catch(() => toast.error("Could not copy the link."));
                   }}
                 >
@@ -704,7 +725,7 @@ const ItemNotes = ({ itemId, data, onSaved }: ItemNotesProps) => {
 
   const updateNote = trpc.item.updateNote.useMutation({
     onSuccess: () => {
-      toast.success("Note saved.");
+      toast.success("Note saved");
       setEditing(false);
       onSaved();
     },

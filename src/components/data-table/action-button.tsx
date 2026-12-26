@@ -21,8 +21,12 @@ export default function ActionButton<TData extends HasId>({
     onError: (error) => {
       toast.error(`Failed to delete item: ${error.message}`);
     },
-    onSuccess: async () => {
-      toast.success("Item deleted successfully.");
+    onSuccess: async (_data, variables) => {
+      toast.success(
+        variables.ids.length === 1
+          ? "Item deleted"
+          : `${variables.ids.length} items deleted`,
+      );
       table.resetRowSelection();
       if (onRefetch) {
         await onRefetch();

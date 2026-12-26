@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { trpc } from "@/client/trpc";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 import {
   Card,
@@ -29,9 +30,15 @@ export function AdminAssignCard({ itemId, onSuccess }: AdminAssignCardProps) {
   const { data: users, isLoading: usersLoading } = trpc.user.list.useQuery();
 
   const assignMut = trpc.item.adminCheckoutCart.useMutation({
-    onSuccess: () => {
+    onSuccess: (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not lend this item.", { description: refused });
+        onSuccess?.();
+        return;
+      }
       const name = users?.find((u) => u.id === selectedUserId)?.name;
-      toast.success(name ? `Lent to ${name}.` : "Lent.", {
+      toast.success(name ? `Lent to ${name}` : "Item lent", {
         description: "It now shows in their My loans.",
       });
       setSelectedUserId("");

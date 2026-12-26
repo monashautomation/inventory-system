@@ -445,7 +445,7 @@ export function PrintJobModal({
         if (job.status === "completed") {
           setUploadProgress(100);
           setArchiveId(job.archiveId);
-          toast.success("File uploaded - proceeding to next step");
+          toast.success("File uploaded");
           advance();
           return;
         }
@@ -606,7 +606,13 @@ export function PrintJobModal({
   }
 
   const overrideFilamentToFullMutation =
-    trpc.printQueue.overrideFilamentToFull.useMutation();
+    trpc.printQueue.overrideFilamentToFull.useMutation({
+      // Runs by itself when a colour is picked, so only a failure is worth saying.
+      onError: () =>
+        toast.error("Could not reset the filament remaining on that spool.", {
+          id: "filament-reset",
+        }),
+    });
 
   function selectColor(
     slotIdx: number,

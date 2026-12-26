@@ -238,7 +238,7 @@ function AdminPendingRequestsCard() {
 
   const updateMut = trpc.consumableRequest.updateStatus.useMutation({
     onSuccess: () => {
-      toast.success("Marked as ordered.");
+      toast.success("Marked as ordered");
       void utils.consumableRequest.list.invalidate();
       void utils.consumableRequest.pendingCount.invalidate();
       void utils.dashboard.getRequestStatusCounts.invalidate();

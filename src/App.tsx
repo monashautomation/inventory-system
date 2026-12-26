@@ -67,7 +67,12 @@ const App = () => {
       <AuthProvider>
         <CartProvider>
           <KioskProvider>
-            <Toaster position="top-right" richColors closeButton />
+            <Toaster
+              position="bottom-right"
+              mobileOffset={{ bottom: 88 }}
+              richColors
+              closeButton
+            />
             <Routes>
               <Route path="error" element={<ErrorPage />} />
               <Route path="/auth/:pathname" element={<AuthPage />} />

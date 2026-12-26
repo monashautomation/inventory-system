@@ -72,7 +72,7 @@ const Consumables = () => {
   const deleteMut = trpc.item.delete.useMutation({
     onError: (e) => toast.error(`Failed to delete item: ${e.message}`),
     onSuccess: async () => {
-      toast.success("Item deleted.");
+      toast.success("Item deleted");
       await refetch();
     },
   });

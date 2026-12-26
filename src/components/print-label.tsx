@@ -35,8 +35,8 @@ export const PrintButton = ({ itemId }: PrintButtonProps) => {
       if (data.ok) {
         toast.success(
           quantity === 1
-            ? "Label sent to the printer."
-            : `${quantity} labels sent to the printer.`,
+            ? "Label sent to the printer"
+            : `${quantity} labels sent to the printer`,
         );
       } else {
         toast.error(data.error);

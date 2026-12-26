@@ -25,6 +25,7 @@ import {
 import { CircleQuestionMark, PlusIcon, X } from "lucide-react";
 import { Switch } from "@monashautomation/ui/switch";
 import { trpc } from "@/client/trpc";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 import { authClient } from "@/auth/client";
 import { Separator } from "@monashautomation/ui/separator";
@@ -75,7 +76,7 @@ export default function ModifyItemForm({
       void utils.item.get.invalidate({ id: item?.id ?? "" });
       void utils.item.list.invalidate();
       void utils.item.browse.invalidate();
-      toast.success("Item successfully modified!");
+      toast.success("Item saved");
       onSuccess?.();
       onOpenChange(false);
     },
@@ -87,8 +88,15 @@ export default function ModifyItemForm({
         description: error.data?.code ?? "Unknown error",
       });
     },
-    onSuccess: () => {
-      toast.success(`Restocked ${restockQty} unit(s)`);
+    onSuccess: (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not restock this item.", { description: refused });
+        return;
+      }
+      toast.success(
+        `Restocked ${restockQty} ${restockQty === 1 ? "unit" : "units"}`,
+      );
       onSuccess?.();
       setRestockQty(1);
     },

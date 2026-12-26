@@ -96,7 +96,9 @@ function ReprintDialog({
   });
   const reprint = trpc.print.reprintJob.useMutation({
     onSuccess: (result) => {
-      toast.success(result.dispatchResponse ?? "Reprint started.");
+      toast.success("Reprint started", {
+        description: result.dispatchResponse,
+      });
       void utils.print.listMyPrintJobs.invalidate();
       onClose();
     },
