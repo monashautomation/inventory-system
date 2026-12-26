@@ -55,13 +55,23 @@ export function AddDialog({ defaultConsumable = false }: AddDialogProps) {
     quantity = 1,
   ) => {
     setIsOpen(false);
-    for (let i = 0; i < quantity; i++) {
-      await mut.mutateAsync({
-        ...data,
-        ...(quantity === 1 && overrideSerial ? { serial: overrideSerial } : {}),
-      });
+    for (let added = 0; added < quantity; added++) {
+      try {
+        await mut.mutateAsync({
+          ...data,
+          ...(quantity === 1 && overrideSerial
+            ? { serial: overrideSerial }
+            : {}),
+        });
+      } catch {
+        // onError has said why; say what was saved before it stopped.
+        if (added > 0) {
+          toast.warning(`Only ${added} of ${quantity} assets added`);
+        }
+        return;
+      }
     }
-    toast.success(quantity > 1 ? `${quantity} assets added!` : "Item added!");
+    toast.success(quantity > 1 ? `${quantity} assets added` : "Item added");
   };
 
   const applySerial = async () => {

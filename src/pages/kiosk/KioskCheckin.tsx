@@ -41,7 +41,9 @@ export default function KioskCheckin() {
     onSuccess: (data) => {
       if (data.ok) {
         void utils.kiosk.getUserLoanedItems.invalidate();
-        toast.success("Returned. Thanks! Put them back where they live.");
+        toast.success("Items returned", {
+          description: "Put them back where they live.",
+        });
         void navigate("/kiosk/home");
       } else {
         toast.error(

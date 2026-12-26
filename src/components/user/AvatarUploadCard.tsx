@@ -19,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@monashautomation/ui/card";
+import { reachServer } from "@/lib/reach-server";
 import { toast } from "sonner";
 import { Camera, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { getBaseUrl } from "@/lib/utils";
@@ -70,7 +71,7 @@ export function AvatarUploadCard() {
       const formData = new FormData();
       formData.append("avatar", blob, "avatar.jpg");
 
-      const res = await fetch(`${getBaseUrl()}/api/users/me/avatar`, {
+      const res = await reachServer(`${getBaseUrl()}/api/users/me/avatar`, {
         method: "POST",
         body: formData,
         credentials: "include",
@@ -82,8 +83,11 @@ export function AvatarUploadCard() {
         throw new Error(err.message ?? "Upload failed");
       }
 
-      await authClient.updateUser({ image: avatarProxyUrl(user.id) });
-      await refetch();
+      const { error } = await authClient.updateUser({
+        image: avatarProxyUrl(user.id),
+      });
+      if (error) throw new Error("Upload failed");
+      refetch();
       setCropSrc(null);
       toast.success("Avatar updated");
     } catch (err) {
@@ -97,14 +101,17 @@ export function AvatarUploadCard() {
     if (!user?.id) return;
     setRemoving(true);
     try {
-      const res = await fetch(`${getBaseUrl()}/api/users/me/avatar`, {
+      const res = await reachServer(`${getBaseUrl()}/api/users/me/avatar`, {
         method: "DELETE",
         credentials: "include",
       });
       if (!res.ok) throw new Error("Remove failed");
 
-      await authClient.updateUser({ image: null });
-      await refetch();
+      const { error } = await authClient.updateUser({
+        image: null,
+      });
+      if (error) throw new Error("Remove failed");
+      refetch();
       toast.success("Avatar removed");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Remove failed");

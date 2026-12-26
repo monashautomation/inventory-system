@@ -119,7 +119,7 @@ export default function Cart() {
 
     const added = addItem({ ...data, quantity: 1 });
     if (added) {
-      toast.success(`Added ${data.name} to your cart.`);
+      toast.success(`Added ${data.name} to your cart`);
     }
   };
 

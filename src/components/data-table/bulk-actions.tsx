@@ -73,8 +73,12 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
     onError: (error) => {
       toast.error(`Failed to delete items: ${error.message}`);
     },
-    onSuccess: () => {
-      toast.success("Items deleted successfully.");
+    onSuccess: (_data, variables) => {
+      toast.success(
+        variables.ids.length === 1
+          ? "Item deleted"
+          : `${variables.ids.length} items deleted`,
+      );
       table.resetRowSelection();
       onRefetch?.();
     },
@@ -109,7 +113,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
 
     if (addedCount > 0) {
       toast.success(
-        `${addedCount} item${addedCount > 1 ? "s" : ""} added to cart.`,
+        `${addedCount} item${addedCount > 1 ? "s" : ""} added to cart`,
       );
     }
     table.resetRowSelection();
@@ -122,7 +126,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
       }
     });
     toast.success(
-      `${selectedCount} item${selectedCount > 1 ? "s" : ""} removed from cart.`,
+      `${selectedCount} item${selectedCount > 1 ? "s" : ""} removed from cart`,
     );
     table.resetRowSelection();
   };
@@ -162,7 +166,7 @@ export function BulkActions<TData extends Omit<CartItem, "quantity">>({
 
     if (successCount > 0) {
       toast.success(
-        `Printed labels for ${successCount} item${successCount > 1 ? "s" : ""}.`,
+        `Printed labels for ${successCount} item${successCount > 1 ? "s" : ""}`,
       );
     }
     if (failCount > 0) {

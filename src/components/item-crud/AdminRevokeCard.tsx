@@ -1,4 +1,5 @@
 import { trpc } from "@/client/trpc";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 import {
   Card,
@@ -39,8 +40,14 @@ export function AdminRevokeCard({
   onSuccess,
 }: AdminRevokeCardProps) {
   const revokeMut = trpc.item.adminCheckinCart.useMutation({
-    onSuccess: () => {
-      toast.success("Marked as returned.", {
+    onSuccess: (result) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not mark it as returned.", { description: refused });
+        onSuccess?.();
+        return;
+      }
+      toast.success("Marked as returned", {
         description: holderName
           ? `It's off ${holderName}'s loans now.`
           : undefined,

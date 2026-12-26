@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 import { AlertTriangle, Package } from "lucide-react";
 import { Button } from "@monashautomation/ui/button";
@@ -25,7 +26,13 @@ export default function CheckIn() {
   const loans = loanedItems ?? [];
 
   const checkinMut = trpc.item.checkinCart.useMutation({
-    onSuccess: (_data, variables) => {
+    onSuccess: (result, variables) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        toast.error("Could not return those items.", { description: refused });
+        void utils.itemRecord.getUserLoanedItems.invalidate();
+        return;
+      }
       const places = [
         ...new Set(
           loans
@@ -34,7 +41,7 @@ export default function CheckIn() {
             .filter((n): n is string => !!n),
         ),
       ];
-      toast.success(`Returned ${plural(variables.length, "item")}. Thanks!`, {
+      toast.success(`Returned ${plural(variables.length, "item")}`, {
         description: places.length
           ? `Put ${variables.length === 1 ? "it" : "them"} back at ${places.join(", ")}.`
           : undefined,
@@ -74,7 +81,7 @@ export default function CheckIn() {
       return;
     }
     toggle(loan.itemId, true);
-    toast.success(`Selected ${loan.item.name} to return.`);
+    toast.success(`Selected ${loan.item.name} to return`);
   };
 
   const allSelected = loans.length > 0 && selected.length === loans.length;

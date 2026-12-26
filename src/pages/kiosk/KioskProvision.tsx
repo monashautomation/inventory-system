@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { authClient } from "@/auth/client";
@@ -18,6 +19,7 @@ export default function KioskProvision() {
     onSuccess: async ({ token }) => {
       await storeToken(token);
       setProvisioned(true);
+      toast.success("Terminal authorised");
     },
   });
 
@@ -85,6 +87,7 @@ export default function KioskProvision() {
               onClick={async () => {
                 await clearToken();
                 setProvisioned(false);
+                toast.success("Terminal revoked");
               }}
             >
               Revoke this terminal

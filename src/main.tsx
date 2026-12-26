@@ -1,3 +1,4 @@
+import { reachServer } from "@/lib/reach-server";
 import {
   QueryCache,
   QueryClient,
@@ -80,7 +81,7 @@ const trpcClient = trpc.createClient({
         return headers;
       },
       fetch: (url, options) =>
-        fetch(url, { ...options, credentials: "include" }),
+        reachServer(url, { ...options, credentials: "include" }),
     }),
   ],
 });

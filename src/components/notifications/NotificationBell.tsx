@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
@@ -37,7 +38,13 @@ export function NotificationBell() {
     { enabled: open },
   );
 
+  const markReadFailed = () =>
+    toast.error("Could not mark that as read. Try again.", {
+      id: "notifications-read",
+    });
+
   const markReadMut = trpc.notification.markRead.useMutation({
+    onError: markReadFailed,
     onSuccess: () => {
       void utils.notification.unreadCount.invalidate();
       void utils.notification.list.invalidate();
@@ -45,7 +52,9 @@ export function NotificationBell() {
   });
 
   const markAllMut = trpc.notification.markAllRead.useMutation({
+    onError: markReadFailed,
     onSuccess: () => {
+      toast.success("All marked as read");
       void utils.notification.unreadCount.invalidate();
       void utils.notification.list.invalidate();
     },

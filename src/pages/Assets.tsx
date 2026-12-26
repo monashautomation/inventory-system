@@ -74,7 +74,7 @@ const Assets = () => {
   const deleteMut = trpc.item.delete.useMutation({
     onError: (e) => toast.error(`Failed to delete item: ${e.message}`),
     onSuccess: async () => {
-      toast.success("Item deleted.");
+      toast.success("Item deleted");
       await refetch();
     },
   });
@@ -95,7 +95,7 @@ const Assets = () => {
         return;
       }
       if (addItem({ ...item, quantity: 1 }))
-        toast.success(`${item.name} added to your cart.`);
+        toast.success(`${item.name} added to your cart`);
     },
     [addItem],
   );

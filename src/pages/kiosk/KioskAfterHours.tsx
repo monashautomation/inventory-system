@@ -52,7 +52,7 @@ export default function KioskAfterHours() {
 
   const log = trpc.kiosk.logAfterHours.useMutation({
     onSuccess: () => {
-      toast.success("After hours access logged successfully");
+      toast.success("After hours access logged");
       void navigate("/kiosk/home");
     },
     onError: (err) => {

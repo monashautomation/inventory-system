@@ -705,7 +705,7 @@ export function PrintQueuePanel({ statusFilter }: PrintQueuePanelProps) {
         });
         if (data.status === "resolved_elsewhere") {
           toast.success(
-            `Matching filament found on ${data.printerName} - job reassigned`,
+            `Job moved to ${data.printerName}, which has the filament`,
           );
         }
         if (data.status !== "unavailable") {
@@ -784,7 +784,7 @@ export function PrintQueuePanel({ statusFilter }: PrintQueuePanelProps) {
   const overrideFilamentShortMutation =
     trpc.printQueue.overrideFilamentShort.useMutation({
       onSuccess: () => {
-        toast.success("Spool overridden - print will start automatically");
+        toast.success("Spool overridden, print will start by itself");
         setFilamentShortDialog(null);
         invalidate();
       },

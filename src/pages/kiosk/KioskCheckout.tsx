@@ -63,7 +63,9 @@ export default function KioskCheckout() {
     onSuccess: (data) => {
       if (data.ok) {
         void utils.kiosk.getUserLoanedItems.invalidate();
-        toast.success("Borrowed. Return them here or in the app.");
+        toast.success("Items borrowed", {
+          description: "Return them here or in the app.",
+        });
         void navigate("/kiosk/home");
       } else {
         toast.error(

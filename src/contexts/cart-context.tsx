@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { cartFailure } from "@/lib/cart-result";
 import { toast } from "sonner";
 import { z } from "zod";
 export const cartItemSchema = z.object({
@@ -201,11 +202,19 @@ export function CartProvider({
   const utils = trpc.useUtils();
 
   const checkoutMut = trpc.item.checkoutCart.useMutation({
-    onSuccess: (_data, variables) => {
+    onSuccess: (result, variables) => {
+      const refused = cartFailure(result);
+      if (refused) {
+        // The cart stays as it was, so they can take out what's gone.
+        toast.error("Could not borrow those items.", { description: refused });
+        void utils.item.list.invalidate();
+        void utils.item.browse.invalidate();
+        return;
+      }
       const count = variables.length;
-      toast.success(
-        `Borrowed ${count} ${count === 1 ? "item" : "items"}. They're on your loans now.`,
-      );
+      toast.success(`Borrowed ${count} ${count === 1 ? "item" : "items"}`, {
+        description: "They're on your loans now.",
+      });
       clearCart();
       void utils.item.list.invalidate();
       void utils.item.browse.invalidate();
@@ -350,7 +359,11 @@ export function CartProvider({
       itemId: item.id,
       quantity: item.quantity,
     }));
-    checkoutMut.mutate(payload, { onSuccess: () => onDone?.() });
+    checkoutMut.mutate(payload, {
+      onSuccess: (result) => {
+        if (result.ok) onDone?.();
+      },
+    });
   };
 
   const value: CartContextType = {
